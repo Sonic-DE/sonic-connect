@@ -1,6 +1,6 @@
 add_definitions(-DTRANSLATION_DOMAIN="kdeconnect-fileitemaction")
 
-add_library(kdeconnectfileitemaction MODULE sendfileitemaction.cpp)
+add_library(kdeconnectfileitemaction MODULE sendfileitemaction.cpp deviceactionjob.cpp)
 
 kdeconnect_add_plugin_logging(kdeconnectfileitemaction fileitemaction)
 target_link_libraries(
