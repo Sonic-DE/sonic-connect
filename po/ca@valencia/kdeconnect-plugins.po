@@ -433,6 +433,12 @@ msgctxt "@info Some piece of text was received from a connected device"
 msgid "Shared text from %1 copied to clipboard"
 msgstr "El text rebut de %1 s'ha copiat a dins del porta-retalls"
 
+#: share/shareplugin.cpp:174
+#, kde-format
+msgctxt "@info Some piece of text was received from a connected device"
+msgid "Shared text copied to clipboard"
+msgstr "El text rebut s'ha copiat a dins del porta-retalls"
+
 #: share/shareplugin.cpp:209
 #, kde-format
 msgctxt "@action:button Edit text with default text editor"

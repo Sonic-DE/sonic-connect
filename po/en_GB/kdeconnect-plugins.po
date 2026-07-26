@@ -447,6 +447,12 @@ msgctxt "@info Some piece of text was received from a connected device"
 msgid "Shared text from %1 copied to clipboard"
 msgstr "Shared text from %1 copied to clipboard"
 
+#: share/shareplugin.cpp:174
+#, kde-format
+msgctxt "@info Some piece of text was received from a connected device"
+msgid "Shared text copied to clipboard"
+msgstr "Shared text copied to clipboard"
+
 #: share/shareplugin.cpp:209
 #, kde-format
 msgctxt "@action:button Edit text with default text editor"

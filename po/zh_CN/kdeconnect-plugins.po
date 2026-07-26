@@ -424,6 +424,12 @@ msgctxt "@info Some piece of text was received from a connected device"
 msgid "Shared text from %1 copied to clipboard"
 msgstr "来自 %1 的分享文本已复制到剪贴板"
 
+#: share/shareplugin.cpp:174
+#, kde-format
+msgctxt "@info Some piece of text was received from a connected device"
+msgid "Shared text copied to clipboard"
+msgstr "分享的文本已复制到剪贴板"
+
 #: share/shareplugin.cpp:209
 #, kde-format
 msgctxt "@action:button Edit text with default text editor"
