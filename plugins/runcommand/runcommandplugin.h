@@ -12,6 +12,8 @@
 #include <QFileSystemWatcher>
 #include <QMap>
 #include <QPair>
+#include <QPointer>
+#include <QProcess>
 #include <QString>
 #include <core/kdeconnectplugin.h>
 
@@ -26,5 +28,10 @@ public:
     void connected() override;
 
 private:
+    QPointer<QProcess> currentProcess;
+    void startCommand(const NetworkPacket &np);
     void sendConfig();
+    void onProcessFinished(int exitCode, QProcess::ExitStatus exitStatus);
+    void onProcessReadyReadState(bool isErrorOutput);
+    void sendOutput(const QStringList &standard, const QStringList &error) const;
 };
