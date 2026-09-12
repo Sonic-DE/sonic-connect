@@ -660,6 +660,8 @@ void LanLinkProvider::addLink(QSslSocket *socket, const DeviceInfo &deviceInfo)
         deviceLink = linkIterator.value();
         if (deviceLink->deviceInfo().certificate != deviceInfo.certificate) {
             sonicWarning() << "LanLink was asked to replace a socket but the certificate doesn't match, aborting";
+            socket->abort();
+            socket->deleteLater();
             return;
         }
         // sonicDebug() << "Reusing link to" << deviceId;
