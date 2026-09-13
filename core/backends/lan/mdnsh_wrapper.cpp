@@ -220,7 +220,7 @@ int Discoverer::listenForQueryResponses(const QByteArray &wantedServiceType)
     for (int socket : std::as_const(sockets)) {
         QSocketNotifier *socketNotifier = new QSocketNotifier(socket, QSocketNotifier::Read);
         QObject::connect(socketNotifier, &QSocketNotifier::activated, this, [this, wantedServiceType](QSocketDescriptor socket) {
-            MdnsService discoveredService;
+            MdnsService discoveredService{}; // the port stays 0 if the reply has no SRV record
 
             static char buffer[2048];
             size_t num_records = mdns_query_recv(socket, buffer, sizeof(buffer), query_callback, &discoveredService, 0);
