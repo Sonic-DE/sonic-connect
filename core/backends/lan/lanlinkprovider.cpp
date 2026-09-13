@@ -427,7 +427,16 @@ void LanLinkProvider::encrypted(QSslSocket *socket, std::shared_ptr<NetworkPacke
     QString deviceId = identityPacket->get<QString>(QStringLiteral("deviceId"));
     int protocolVersion = identityPacket->get<int>(QStringLiteral("protocolVersion"), -1);
     if (protocolVersion >= 8) {
-        connect(socket, &QIODevice::readyRead, this, [this, socket, protocolVersion, deviceId]() {
+        QTimer *timer = new QTimer(socket);
+        timer->setSingleShot(true);
+        timer->setInterval(1000);
+        connect(timer, &QTimer::timeout, socket, [socket] {
+            sonicWarning() << "LanLinkProvider/encrypted: Host timed out without sending its encrypted identity." << socket->peerAddress();
+            socket->abort();
+        });
+        timer->start();
+
+        connect(socket, &QIODevice::readyRead, this, [this, socket, timer, protocolVersion, deviceId]() {
             if (socket->bytesAvailable() > MAX_IDENTITY_PACKET_SIZE) {
                 sonicWarning() << "Remote device sent a packet too large";
                 socket->abort();
@@ -460,6 +469,8 @@ void LanLinkProvider::encrypted(QSslSocket *socket, std::shared_ptr<NetworkPacke
             }
             DeviceInfo deviceInfo = DeviceInfo::FromIdentityPacketAndCert(secureIdentityPacket, socket->peerCertificate());
 
+            timer->stop();
+            timer->deleteLater();
             addLink(socket, deviceInfo);
         });
 
