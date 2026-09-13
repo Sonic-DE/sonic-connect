@@ -38,6 +38,8 @@ private Q_SLOTS:
         announcer.setPort(instancePort);
         announcer.putTxtRecord(txtKey, txtValue);
 
+        MdnshWrapper::Announcer unrelatedAnnouncer(QStringLiteral("unrelated"), QStringLiteral("_unrelated._udp.local"), 1234);
+
         MdnshWrapper::Discoverer discoverer;
 
         QSignalSpy spy(&discoverer, &MdnshWrapper::Discoverer::serviceFound);
@@ -45,20 +47,27 @@ private Q_SLOTS:
         connect(&discoverer,
                 &MdnshWrapper::Discoverer::serviceFound,
                 this,
-                [instanceName, instancePort, txtKey, txtValue](const MdnshWrapper::Discoverer::MdnsService &service) {
+                [instanceName, instancePort, serviceType, txtKey, txtValue](const MdnshWrapper::Discoverer::MdnsService &service) {
                     QCOMPARE(instanceName, service.name);
+                    QCOMPARE(serviceType + QLatin1Char('.'), service.serviceType);
                     QCOMPARE(instancePort, service.port);
                     QVERIFY(service.txtRecords.size() == 1);
                     QVERIFY(service.txtRecords.contains(txtKey));
                     QCOMPARE(txtValue, service.txtRecords.value(txtKey));
                 });
 
-        announcer.startAnnouncing();
+        // The discoverer only receives replies to its own queries, so query again after each announcer starts
         discoverer.startDiscovering(serviceType);
+        unrelatedAnnouncer.startAnnouncing();
+        discoverer.sendQuery(QStringLiteral("_unrelated._udp.local"));
+        QVERIFY(!spy.wait(100));
 
+        announcer.startAnnouncing();
+        discoverer.sendQuery(serviceType);
         QVERIFY(spy.wait(2000));
         QVERIFY(spy.count() > 0);
 
+        unrelatedAnnouncer.stopAnnouncing();
         discoverer.stopDiscovering();
         announcer.stopAnnouncing();
     }
