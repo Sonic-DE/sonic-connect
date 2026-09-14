@@ -77,11 +77,12 @@ void RunCommandPlugin::startCommand(const NetworkPacket &np)
     unsigned int currentId = id++;
 
     QJsonDocument commandsDocument = QJsonDocument::fromJson(config()->getByteArray(QStringLiteral("commands"), "{}"));
-    QJsonObject commands = commandsDocument.object();
+    const QJsonObject commands = commandsDocument.object();
     QString key = np.get<QString>(QStringLiteral("key"));
-    QJsonValue value = commands[key];
-    if (value == QJsonValue::Undefined) {
+    const QJsonValue value = commands.value(key);
+    if (value.isUndefined()) {
         sonicWarning() << key << "is not a configured command";
+        return;
     }
     const QJsonObject commandJson = value.toObject();
 
@@ -91,7 +92,8 @@ void RunCommandPlugin::startCommand(const NetworkPacket &np)
     auto *process = new QProcess;
 #ifdef Q_OS_UNIX
     // A session of its own, like startDetached(), and no SIGPIPE when nobody reads the output anymore
-    process->setUnixProcessParameters(QProcess::UnixProcessFlag::CreateNewSession | QProcess::UnixProcessFlag::IgnoreSigPipe);
+    process->setUnixProcessParameters(QProcess::UnixProcessFlag::CreateNewSession | QProcess::UnixProcessFlag::IgnoreSigPipe
+                                      | QProcess::UnixProcessFlag::CloseFileDescriptors);
 #endif
     process->setProcessChannelMode(QProcess::SeparateChannels);
     process->setStandardInputFile(QProcess::nullDevice());
