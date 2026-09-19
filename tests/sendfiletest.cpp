@@ -151,7 +151,7 @@ private Q_SLOTS:
         QSignalSpy spyUpload(job, &KJob::result);
         job->start();
 
-        f->open(QIODevice::ReadWrite);
+        QVERIFY(f->open(QIODevice::ReadWrite));
 
         FileTransferJob *ft = np.createPayloadTransferJob(QUrl::fromLocalFile(destFile));
 
@@ -323,7 +323,7 @@ private Q_SLOTS:
         job->addSubjob(uj);
         job->start();
 
-        f->open(QIODevice::ReadWrite);
+        QVERIFY(f->open(QIODevice::ReadWrite));
 
         FileTransferJob *ft = np.createPayloadTransferJob(QUrl::fromLocalFile(destFile));
         QSignalSpy spyTransfer(ft, &KJob::result);
@@ -367,7 +367,7 @@ private Q_SLOTS:
         job->addSubjob(uj);
         job->start();
 
-        f->open(QIODevice::ReadWrite);
+        QVERIFY(f->open(QIODevice::ReadWrite));
 
         FileTransferJob *ft = np.createPayloadTransferJob(QUrl::fromLocalFile(destFile));
         QSignalSpy spyTransfer(ft, &KJob::result);
