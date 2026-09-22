@@ -34,6 +34,10 @@ bool SftpPlugin::startBrowsing()
 
 void SftpPlugin::receivePacket(const NetworkPacket &np)
 {
+    if (np.has(QStringLiteral("serverRunning"))) {
+        return;
+    }
+
     if (np.has(QStringLiteral("errorMessage"))) {
         QString message = np.get<QString>(QStringLiteral("errorMessage"));
         sonicWarning() << message;

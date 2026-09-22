@@ -115,6 +115,17 @@ void Mounter::onPacketReceived(const NetworkPacket &np)
     m_proc->write("\n");
 }
 
+void Mounter::restart()
+{
+    if (!m_started) {
+        return;
+    }
+
+    qCDebug(KDECONNECT_PLUGIN_SFTP) << "Restarting mount";
+    unmount(false, false);
+    start();
+}
+
 void Mounter::onStarted()
 {
     sonicDebug() << "Process started";
@@ -177,7 +188,7 @@ void Mounter::start()
     m_connectTimer.start();
 }
 
-void Mounter::unmount(bool finished)
+void Mounter::unmount(bool finished, bool notify)
 {
     sonicDebug() << "Unmount" << m_proc;
     if (m_proc) {
@@ -194,7 +205,9 @@ void Mounter::unmount(bool finished)
                 sonicDebug() << "Free" << proc;
                 proc->deleteLater();
             });
-            Q_EMIT unmounted();
+            if (notify) {
+                Q_EMIT unmounted();
+            }
         } else {
             m_proc->deleteLater();
         }
