@@ -380,7 +380,7 @@ void LanLinkProvider::tcpSocketConnected(QSslSocket *socket, const QString &devi
     bool isDeviceTrusted = KdeConnectConfig::instance().trustedDevices().contains(deviceId);
     configureSslSocket(socket, deviceId, isDeviceTrusted);
 
-    sonicDebug() << "Starting server SSL (I'm the client TCP socket)";
+    sonicDebug() << "Starting server SSL (I'm the client TCP socket)" << deviceId;
 
     connect(socket, &QSslSocket::encrypted, this, [this, socket, deviceId, protocolVersion]() {
         encrypted(socket, deviceId, protocolVersion);
@@ -557,7 +557,7 @@ void LanLinkProvider::tcpPacketReceived()
 
     configureSslSocket(socket, deviceId, isDeviceTrusted);
 
-    sonicDebug() << "Starting client SSL (I'm the server TCP socket)";
+    sonicDebug() << "Starting client SSL (I'm the server TCP socket)" << deviceId;
 
     connect(socket, &QSslSocket::encrypted, this, [this, socket, deviceId, protocolVersion]() {
         encrypted(socket, deviceId, protocolVersion);

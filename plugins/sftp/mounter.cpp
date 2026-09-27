@@ -121,7 +121,7 @@ void Mounter::restart()
         return;
     }
 
-    qCDebug(KDECONNECT_PLUGIN_SFTP) << "Restarting mount";
+    sonicDebug() << "Restarting mount";
     unmount(false, false);
     start();
 }
