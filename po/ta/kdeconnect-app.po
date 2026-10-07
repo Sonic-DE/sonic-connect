@@ -449,8 +449,8 @@ msgstr "கே.டீ.யீ. கனெக்ட் iOS செயலி"
 
 #: qml/WelcomePage.qml:69
 #, kde-format
-msgid "Apple Store"
-msgstr "ஆப்பிள் கடை"
+msgid "App Store"
+msgstr "App Store"
 
 #~ msgid ""
 #~ "If you are having problems, visit the <a href=\"https://userbase.kde.org/"

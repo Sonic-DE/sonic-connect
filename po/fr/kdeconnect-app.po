@@ -453,8 +453,8 @@ msgstr "Application KDEConnect pour iOS"
 
 #: qml/WelcomePage.qml:69
 #, kde-format
-msgid "Apple Store"
-msgstr "Apple Store"
+msgid "App Store"
+msgstr "Boutique d'applications"
 
 #~ msgid ""
 #~ "If you are having problems, visit the <a href=\"https://userbase.kde.org/"

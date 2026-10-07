@@ -468,8 +468,8 @@ msgstr "KDE Connect"
 
 #: qml/WelcomePage.qml:69
 #, kde-format
-msgid "Apple Store"
-msgstr ""
+msgid "App Store"
+msgstr "App Store"
 
 #~ msgid "(c) 2015, Aleix Pol Gonzalez"
 #~ msgstr "(c) 2015, Aleix Pol Gonzalez"

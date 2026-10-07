@@ -450,8 +450,8 @@ msgstr "تطبيق جسر كِيدِي لاي أو أس"
 
 #: qml/WelcomePage.qml:69
 #, kde-format
-msgid "Apple Store"
-msgstr "متجر أبل"
+msgid "App Store"
+msgstr "متجر تطبيقات"
 
 #~ msgid ""
 #~ "If you are having problems, visit the <a href=\"https://userbase.kde.org/"

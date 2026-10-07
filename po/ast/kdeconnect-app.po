@@ -448,5 +448,5 @@ msgstr "KDE Connect"
 
 #: qml/WelcomePage.qml:69
 #, kde-format
-msgid "Apple Store"
-msgstr ""
+msgid "App Store"
+msgstr "App Store"

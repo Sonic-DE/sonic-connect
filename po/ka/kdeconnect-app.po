@@ -451,8 +451,8 @@ msgstr "KDE Connect-ის iOS-ის აპლიკაცია"
 
 #: qml/WelcomePage.qml:69
 #, kde-format
-msgid "Apple Store"
-msgstr "Apple Store"
+msgid "App Store"
+msgstr "აპლიკაციების მაღაზია"
 
 #~ msgid ""
 #~ "If you are having problems, visit the <a href=\"https://userbase.kde.org/"
