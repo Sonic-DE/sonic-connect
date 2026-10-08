@@ -109,7 +109,7 @@ InputCaptureSession::InputCaptureSession(QObject *parent)
             watcher->deleteLater();
             QDBusPendingReply<QVariantMap> reply = *watcher;
             if (reply.isError()) {
-                qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Error creating input capture session" << reply.error();
+                sonicWarning() << "Error creating input capture session" << reply.error();
                 return;
             }
             sessionCreated(0, reply.value());
@@ -177,7 +177,7 @@ void InputCaptureSession::startSession()
     connect(new QDBusPendingCallWatcher(call, this), &QDBusPendingCallWatcher::finished, request, [request](QDBusPendingCallWatcher *watcher) {
         watcher->deleteLater();
         if (watcher->isError()) {
-            qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Error starting input capture session" << watcher->error();
+            sonicWarning() << "Error starting input capture session" << watcher->error();
             request->deleteLater();
         }
     });
@@ -186,7 +186,7 @@ void InputCaptureSession::startSession()
 void InputCaptureSession::sessionStarted(uint response, const QVariantMap &results)
 {
     if (response != 0) {
-        qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Couldn't start input capture session";
+        sonicWarning() << "Couldn't start input capture session";
         return;
     }
 
