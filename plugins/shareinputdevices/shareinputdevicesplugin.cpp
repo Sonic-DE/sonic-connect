@@ -80,20 +80,22 @@ ShareInputDevicesPlugin::ShareInputDevicesPlugin(QObject *parent, const QVariant
     });
     connect(m_inputCaptureSession, &InputCaptureSession::mouseButton, this, [this](int button, bool pressed) {
         NetworkPacket packet(PACKET_TYPE_MOUSEPAD_REQUEST);
-        // mousepad only supports separate press and release for left click currently, so send event on release even though not entirely correct
+        // mousepad only supports separate press and release for left click currently, so send the whole click for the others on press
         if (button == BTN_LEFT) {
             packet.set(pressed ? u"singlehold"_s : u"singlerelease"_s, true);
         } else if (button == BTN_RIGHT && pressed) {
             packet.set(u"rightclick"_s, true);
-        } else if (button == BTN_MIDDLE) {
+        } else if (button == BTN_MIDDLE && pressed) {
             packet.set(u"middleclick"_s, true);
+        } else {
+            return;
         }
         sendPacket(packet);
     });
     connect(m_inputCaptureSession, &InputCaptureSession::scrollDelta, this, [this](double x, double y) {
         sonicDebug() << "scrollDelta" << x << y;
         // scrollDirection in kdeconnect is inverted compared to what we get here
-        NetworkPacket packet(PACKET_TYPE_MOUSEPAD_REQUEST, {{u"scroll"_s, true}, {u"dx"_s, x}, {u"dy"_s, y}});
+        NetworkPacket packet(PACKET_TYPE_MOUSEPAD_REQUEST, {{u"scroll"_s, true}, {u"dx"_s, x}, {u"dy"_s, -y}});
         sendPacket(packet);
     });
     connect(m_inputCaptureSession, &InputCaptureSession::scrollDiscrete, this, [this](int x, int y) {
@@ -103,6 +105,10 @@ ShareInputDevicesPlugin::ShareInputDevicesPlugin(QObject *parent, const QVariant
         sendPacket(packet);
     });
     connect(m_inputCaptureSession, &InputCaptureSession::key, this, [this](Qt::Key key, Qt::KeyboardModifiers modifiers, const QString &text) {
+        if (key == Qt::Key_Backtab) {
+            key = Qt::Key_Tab;
+            modifiers |= Qt::ShiftModifier;
+        }
         NetworkPacket packet(PACKET_TYPE_MOUSEPAD_REQUEST,
                              {
                                  {u"key"_s, text},
