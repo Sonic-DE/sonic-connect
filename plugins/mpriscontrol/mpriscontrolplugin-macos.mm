@@ -6,10 +6,9 @@
 
 #include "mpriscontrolplugin-macos.h"
 
-#include "plugin_mpriscontrol_debug.h"
-
 #include <KLocalizedString>
 #include <KPluginFactory>
+#include <Sonic/Logging/Log>
 
 #include <ApplicationServices/ApplicationServices.h>
 #include <IOKit/hidsystem/ev_keymap.h>
@@ -46,7 +45,7 @@ MprisControlPlugin::MprisControlPlugin(QObject *parent, const QVariantList &args
     // Ask user to enable accessibility API
     NSDictionary *options = @{(id)kAXTrustedCheckOptionPrompt: @YES};
     if (!AXIsProcessTrustedWithOptions((CFDictionaryRef)options)) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "kdeconnectd is not set as a trusted accessibility, media controls will not work";
+        sonicWarning() << "kdeconnectd is not set as a trusted accessibility, media controls will not work";
     }
 }
 
@@ -78,7 +77,7 @@ void MprisControlPlugin::receivePacket(const NetworkPacket &np)
         } else if (action == QStringLiteral("Previous")) {
             sendMediaKey(NX_KEYTYPE_PREVIOUS);
         } else {
-            qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Unsupported action" << action;
+            sonicDebug() << "Unsupported action" << action;
         }
     }
 
