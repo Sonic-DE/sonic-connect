@@ -46,6 +46,14 @@ static const AudioObjectPropertyAddress kAudioStreamPropertyAddress = {kAudioDev
                                                                        kAudioDevicePropertyScopeOutput,
                                                                        kAudioObjectPropertyElementMain};
 
+static const AudioObjectPropertyAddress kAudioCanBeDefaultPropertyAddress = {kAudioDevicePropertyDeviceCanBeDefaultDevice,
+                                                                             kAudioDevicePropertyScopeOutput,
+                                                                             kAudioObjectPropertyElementMain};
+
+static const AudioObjectPropertyAddress kAudioIsHiddenPropertyAddress = {kAudioDevicePropertyIsHidden,
+                                                                         kAudioObjectPropertyScopeGlobal,
+                                                                         kAudioObjectPropertyElementMain};
+
 static const AudioObjectPropertyAddress kAudioMasterVolumePropertyAddress = {kAudioDevicePropertyVolumeScalar,
                                                                              kAudioDevicePropertyScopeOutput,
                                                                              kAudioObjectPropertyElementMain};
@@ -232,12 +240,30 @@ std::vector<AudioObjectID> GetAllOutputAudioDeviceIDs()
         UInt32 streamCount = 0;
         result = AudioObjectGetPropertyDataSize(deviceId, &kAudioStreamPropertyAddress, 0, NULL, &streamCount);
 
-        if (result == noErr && streamCount > 0) {
-            outputDeviceIds.push_back(deviceId);
-            sonicDebug() << "Device" << deviceId << "added";
-        } else {
+        if (result != noErr || streamCount == 0) {
             sonicDebug() << "Device" << deviceId << "dropped";
+            continue;
         }
+
+        // Skip devices that macOS itself doesn't offer as outputs (eg: ZoomAudioDevice)
+        UInt32 canBeDefault = 0;
+        size = sizeof(canBeDefault);
+        result = AudioObjectGetPropertyData(deviceId, &kAudioCanBeDefaultPropertyAddress, 0, NULL, &size, &canBeDefault);
+        if (result != noErr || !canBeDefault) {
+            sonicDebug() << "Device" << deviceId << "dropped because it can't be default";
+            continue;
+        }
+
+        UInt32 isHidden = 0;
+        size = sizeof(isHidden);
+        result = AudioObjectGetPropertyData(deviceId, &kAudioIsHiddenPropertyAddress, 0, NULL, &size, &isHidden);
+        if (result == noErr && isHidden) {
+            sonicDebug() << "Device" << deviceId << "dropped because it's hidden";
+            continue;
+        }
+
+        outputDeviceIds.push_back(deviceId);
+        sonicDebug() << "Device" << deviceId << "added";
     }
 
     return outputDeviceIds;
