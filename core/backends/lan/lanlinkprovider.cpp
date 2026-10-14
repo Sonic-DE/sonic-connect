@@ -275,6 +275,10 @@ void LanLinkProvider::udpBroadcastReceived()
             continue;
         }
 
+        if (rateLimitUdpByIp(sender)) {
+            continue;
+        }
+
         NetworkPacket receivedPacket;
         bool success = NetworkPacket::unserialize(datagram, &receivedPacket);
         if (!success || !DeviceInfo::isValidUdpDiscoveryPacket(&receivedPacket)) {
@@ -318,28 +322,9 @@ void LanLinkProvider::deviceDiscovered(const QHostAddress &address, int port, co
         return;
     }
 
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    if (now - m_lastConnectionTimeCleanup >= MILLIS_DELAY_BETWEEN_CONNECTIONS_TO_SAME_DEVICE) {
-        for (auto it = m_lastConnectionTime.begin(); it != m_lastConnectionTime.end();) {
-            if (it.value() + MILLIS_DELAY_BETWEEN_CONNECTIONS_TO_SAME_DEVICE <= now) {
-                it = m_lastConnectionTime.erase(it);
-            } else {
-                ++it;
-            }
-        }
-        m_lastConnectionTimeCleanup = now;
-    }
-
-    const auto lastConnectionTime = m_lastConnectionTime.constFind(deviceId);
-    if (lastConnectionTime != m_lastConnectionTime.cend() && lastConnectionTime.value() + MILLIS_DELAY_BETWEEN_CONNECTIONS_TO_SAME_DEVICE > now) {
-        sonicDebug() << "Discarding second discovery of the same device" << deviceId << "received too quickly";
+    if (rateLimitByDeviceId(deviceId)) {
         return;
     }
-    if (lastConnectionTime == m_lastConnectionTime.cend() && m_lastConnectionTime.size() >= MAX_TRACKED_CONNECTION_TIMES) {
-        sonicDebug() << "Too many recent device identities, ignoring" << deviceId;
-        return;
-    }
-    m_lastConnectionTime.insert(deviceId, now);
 
     bool isDeviceTrusted = KdeConnectConfig::instance().trustedDevices().contains(deviceId);
     if (isDeviceTrusted && isProtocolDowngrade(deviceId, protocolVersion)) {
@@ -489,6 +474,13 @@ void LanLinkProvider::newTcpConnection()
 
     while (m_server->hasPendingConnections()) {
         QSslSocket *socket = m_server->nextPendingConnection();
+
+        if (rateLimitTcpByIp(socket->peerAddress())) {
+            socket->abort();
+            socket->deleteLater();
+            continue;
+        }
+
         configureSocket(socket);
         // This socket is still managed by us (and child of the QTcpServer), if
         // it disconnects before we manage to pass it to a LanDeviceLink, it's
@@ -585,6 +577,59 @@ bool LanLinkProvider::isProtocolDowngrade(const QString &deviceId, int protocolV
 {
     int lastKnownProtocolVersion = KdeConnectConfig::instance().getTrustedDeviceProtocolVersion(deviceId);
     return lastKnownProtocolVersion > protocolVersion;
+}
+
+template<typename Map, typename Key>
+static bool rateLimit(Map &lastConnectionTime, qint64 &lastCleanup, const Key &key)
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (now - lastCleanup >= MILLIS_DELAY_BETWEEN_CONNECTIONS_TO_SAME_DEVICE) {
+        for (auto it = lastConnectionTime.begin(); it != lastConnectionTime.end();) {
+            if (it.value() + MILLIS_DELAY_BETWEEN_CONNECTIONS_TO_SAME_DEVICE <= now) {
+                it = lastConnectionTime.erase(it);
+            } else {
+                ++it;
+            }
+        }
+        lastCleanup = now;
+    }
+
+    const auto last = lastConnectionTime.constFind(key);
+    if (last != lastConnectionTime.cend() && last.value() + MILLIS_DELAY_BETWEEN_CONNECTIONS_TO_SAME_DEVICE > now) {
+        sonicDebug() << "Discarding second connection from" << key << "received too quickly";
+        return true;
+    }
+    if (last == lastConnectionTime.cend() && lastConnectionTime.size() >= MAX_TRACKED_CONNECTION_TIMES) {
+        sonicDebug() << "Too many recent connections, ignoring" << key;
+        return true;
+    }
+    lastConnectionTime.insert(key, now);
+    return false;
+}
+
+// Normalize IPv4-mapped IPv6 addresses (eg: from dual-stack sockets) so they match their IPv4 form
+static QHostAddress normalizedAddress(const QHostAddress &address)
+{
+    bool isIPv4;
+    const quint32 ipv4 = address.toIPv4Address(&isIPv4);
+    return isIPv4 ? QHostAddress(ipv4) : address;
+}
+
+// UDP and TCP are limited separately, so a device whose UDP packet we just received can still
+// connect to us right away when our own connection to it failed (see recoverConnectionError)
+bool LanLinkProvider::rateLimitUdpByIp(const QHostAddress &address)
+{
+    return rateLimit(m_lastUdpTimeByIp, m_lastUdpTimeByIpCleanup, normalizedAddress(address));
+}
+
+bool LanLinkProvider::rateLimitTcpByIp(const QHostAddress &address)
+{
+    return rateLimit(m_lastTcpTimeByIp, m_lastTcpTimeByIpCleanup, normalizedAddress(address));
+}
+
+bool LanLinkProvider::rateLimitByDeviceId(const QString &deviceId)
+{
+    return rateLimit(m_lastConnectionTimeByDeviceId, m_lastConnectionTimeByDeviceIdCleanup, deviceId);
 }
 
 void LanLinkProvider::onLinkDestroyed(const QString &deviceId, DeviceLink *oldPtr)

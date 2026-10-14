@@ -91,6 +91,9 @@ private:
     void sendUdpDiscoveryPacket(QUdpSocket &socket, const QList<QHostAddress> &addresses);
     void broadcastUdpDiscoveryPacket();
     bool isProtocolDowngrade(const QString &deviceId, int protocolVersion) const;
+    bool rateLimitUdpByIp(const QHostAddress &address);
+    bool rateLimitTcpByIp(const QHostAddress &address);
+    bool rateLimitByDeviceId(const QString &deviceId);
 
     Server *m_server;
     QUdpSocket m_udpSocket;
@@ -98,8 +101,12 @@ private:
 
     QMap<QString, LanDeviceLink *> m_links;
 
-    QMap<QString, qint64> m_lastConnectionTime;
-    qint64 m_lastConnectionTimeCleanup = 0;
+    QMap<QString, qint64> m_lastConnectionTimeByDeviceId;
+    qint64 m_lastConnectionTimeByDeviceIdCleanup = 0;
+    QHash<QHostAddress, qint64> m_lastUdpTimeByIp;
+    qint64 m_lastUdpTimeByIpCleanup = 0;
+    QHash<QHostAddress, qint64> m_lastTcpTimeByIp;
+    qint64 m_lastTcpTimeByIpCleanup = 0;
     const bool m_testMode;
     QTimer m_combineNetworkChangeTimer;
 
