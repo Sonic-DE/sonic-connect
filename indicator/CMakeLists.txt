@@ -34,6 +34,7 @@ add_executable(kdeconnect-indicator MACOSX_BUNDLE ${indicator_SRCS})
 target_include_directories(kdeconnect-indicator PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/systray_actions)
 
 target_link_libraries(kdeconnect-indicator Qt::Widgets Qt::QuickControls2 KF6::CoreAddons KF6::I18n KF6::Notifications KF6::DBusAddons KF6::ColorScheme KF6::Crash Sonic::Logging kdeconnectdbusinterfaces kdeconnectmodels kdeconnectcore kdeconnectversion)
+target_link_libraries(kdeconnect-indicator KF6::IconThemes)
 
 if (WIN32)
     target_link_libraries(kdeconnect-indicator windowsapp)
