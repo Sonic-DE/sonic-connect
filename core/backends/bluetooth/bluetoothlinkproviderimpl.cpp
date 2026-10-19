@@ -236,9 +236,11 @@ void BluetoothLinkProviderImpl::clientIdentityReceived(const QBluetoothAddress &
 
     if (!success || !DeviceInfo::isValidIdentityPacket(&receivedPacket)) {
         sonicWarning() << "BluetoothLinkProviderImpl: Invalid identity packet received";
-        mSockets.remove(peer);
+        // Already gone if the peer disconnected while we were reading its identity
+        if (ConnectionMultiplexer *multiplexer = mSockets.take(peer)) {
+            multiplexer->deleteLater();
+        }
         socket->close();
-        socket->deleteLater();
         return;
     }
 
@@ -252,9 +254,11 @@ void BluetoothLinkProviderImpl::clientIdentityReceived(const QBluetoothAddress &
     QSslCertificate receivedCertificate(certificateBody.toLatin1());
     DeviceInfo deviceInfo = DeviceInfo::FromIdentityPacketAndCert(receivedPacket, receivedCertificate);
     if (!isCertificateValid(deviceInfo)) {
-        mSockets.remove(peer);
+        // Already gone if the peer disconnected while we were reading its identity
+        if (ConnectionMultiplexer *multiplexer = mSockets.take(peer)) {
+            multiplexer->deleteLater();
+        }
         socket->close();
-        socket->deleteLater();
         return;
     }
     BluetoothDeviceLink *deviceLink = new BluetoothDeviceLink(deviceInfo, mParent, mSockets[peer], socket);
@@ -359,9 +363,11 @@ void BluetoothLinkProviderImpl::serverDataReceived(const QBluetoothAddress &peer
 
     if (!success || !DeviceInfo::isValidIdentityPacket(&receivedPacket)) {
         sonicWarning() << "BluetoothLinkProviderImpl: Invalid identity packet received";
-        mSockets.remove(peer);
+        // Already gone if the peer disconnected while we were reading its identity
+        if (ConnectionMultiplexer *multiplexer = mSockets.take(peer)) {
+            multiplexer->deleteLater();
+        }
         socket->close();
-        socket->deleteLater();
         return;
     }
 
@@ -375,9 +381,11 @@ void BluetoothLinkProviderImpl::serverDataReceived(const QBluetoothAddress &peer
     QSslCertificate receivedCertificate(certificateBody.toLatin1());
     DeviceInfo deviceInfo = DeviceInfo::FromIdentityPacketAndCert(receivedPacket, receivedCertificate);
     if (!isCertificateValid(deviceInfo)) {
-        mSockets.remove(peer);
+        // Already gone if the peer disconnected while we were reading its identity
+        if (ConnectionMultiplexer *multiplexer = mSockets.take(peer)) {
+            multiplexer->deleteLater();
+        }
         socket->close();
-        socket->deleteLater();
         return;
     }
     BluetoothDeviceLink *deviceLink = new BluetoothDeviceLink(deviceInfo, mParent, mSockets[peer], socket);
