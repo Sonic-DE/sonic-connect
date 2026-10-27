@@ -91,7 +91,7 @@ SmsHelper::CountryCode SmsHelper::determineCountryCode(const QString &canonicalN
     // This is going to fall apart if someone has not entered a country code into their contact book
     // or if Android decides it can't be bothered to report the country code, but probably we will
     // be fine anyway
-    if (canonicalNumber.startsWith(QStringLiteral("41"))) {
+    if (canonicalNumber.startsWith(QStringLiteral("61"))) {
         return CountryCode::Australia;
     }
     if (canonicalNumber.startsWith(QStringLiteral("420"))) {
@@ -200,7 +200,7 @@ QSharedPointer<KPeople::PersonData> SmsHelper::lookupPersonByAddress(const QStri
             }
         }
 
-        // TODO: Either upgrade KPeople with an allPhoneNumbers method
+        // TODO: Upgrade KPeople with an allPhoneNumbers method
         const QVariantList allPhoneNumbers = person->contactCustomProperty(QStringLiteral("all-phoneNumber")).toList();
         for (const QVariant &rawPhoneNumber : allPhoneNumbers) {
             const QString &phoneNumber = SmsHelper::canonicalizePhoneNumber(rawPhoneNumber.toString());

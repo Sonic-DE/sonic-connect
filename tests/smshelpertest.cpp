@@ -155,8 +155,8 @@ void SmsHelperTest::testShortCodeNonMatch()
 void SmsHelperTest::testAustralianShortCodeNumberNonMatch()
 {
     const QString &australianShortCode = QLatin1String("19333444");
-    // I'm not sure if this is even a valid Australian phone number, but whatever...
-    const QString &australianPhoneNumber = QLatin1String("+41 02 1233 3444");
+    // I'm not sure if this is even a valid Australian phone number, but it ends with the short code
+    const QString &australianPhoneNumber = QLatin1String("+61 02 1933 3444");
 
     QVERIFY2(!SmsHelper::isPhoneNumberMatch(australianShortCode, australianPhoneNumber), "Matched Australian short code with regular phone number");
 }
