@@ -17,9 +17,156 @@
 
 #include <Sonic/Logging/Log>
 
+/**
+ * Send `messageText` with `attachmentUrls` to the addresses associated with
+ * `referenceMessage`. The reference message is used to determine the
+ * destination addresses and SIM subscription ID for the outgoing SMS.
+ */
+static void sendSmsForConversation(SmsDbusInterface &smsInterface,
+                                   const ConversationMessage &referenceMessage,
+                                   const QString &messageText,
+                                   const QVariantList &attachmentUrls)
+{
+    const QList<ConversationAddress> &addressList = referenceMessage.addresses();
+    QVariantList addresses;
+    for (const auto &address : addressList) {
+        addresses << QVariant::fromValue(address);
+    }
+    smsInterface.sendSms(addresses, messageText, attachmentUrls, referenceMessage.subID());
+}
+
+ConversationCache::ConversationCache(const QString &deviceId)
+    : m_device(deviceId)
+{
+}
+
+QHash<qint64, QList<ConversationMessage>> ConversationCache::conversations() const
+{
+    QReadLocker locker(&m_conversationsLock);
+    QHash<qint64, QList<ConversationMessage>> result;
+    result.reserve(m_conversations.size());
+    for (auto it = m_conversations.cbegin(); it != m_conversations.cend(); ++it) {
+        result.insert(it.key(), it.value().values());
+    }
+    return result;
+}
+
+QList<ConversationMessage> ConversationCache::getConversation(const qint64 &conversationID) const
+{
+    QReadLocker locker(&m_conversationsLock);
+    return m_conversations.value(conversationID).values();
+}
+
+ConversationCache::Added ConversationCache::addMessage(const ConversationMessage &message)
+{
+    const qint64 threadId = message.threadID();
+
+    QWriteLocker locker(&m_conversationsLock);
+    const bool newConversation = !m_conversations.contains(threadId);
+    const auto &threadPosition = m_conversations[threadId].insert(message.date(), message);
+
+    if (newConversation) {
+        return Added::NewConversation;
+    }
+
+    // If this message was inserted at the end of the list, it is the latest message in the conversation
+    const bool latestMessage = std::distance(threadPosition, m_conversations[threadId].end()) == 1;
+    return latestMessage ? Added::LatestMessage : Added::OlderMessage;
+}
+
+void ConversationCache::updateConversation(const qint64 &conversationID)
+{
+    // Allow multiple threads to wait for the same conversation. Readers wait
+    // alongside an existing request; only the first thread initiates the fetch.
+    waitingForMessagesLock.lockForRead();
+    if (conversationsWaitingForMessages.contains(conversationID)) {
+        sonicDebug() << "Joining existing wait for conversationID" << conversationID;
+        while (conversationsWaitingForMessages.contains(conversationID)) {
+            waitingForMessages.wait(&waitingForMessagesLock);
+        }
+        waitingForMessagesLock.unlock();
+        return;
+    }
+    waitingForMessagesLock.unlock();
+
+    // Nobody is waiting yet. Take write lock to initiate the request.
+    waitingForMessagesLock.lockForWrite();
+    if (m_closed) {
+        waitingForMessagesLock.unlock();
+        return;
+    }
+    // Double-check: another thread may have started between our read-unlock and write-lock.
+    if (conversationsWaitingForMessages.contains(conversationID)) {
+        waitingForMessagesLock.unlock();
+        waitingForMessagesLock.lockForRead();
+        while (conversationsWaitingForMessages.contains(conversationID)) {
+            waitingForMessages.wait(&waitingForMessagesLock);
+        }
+        waitingForMessagesLock.unlock();
+        return;
+    }
+
+    sonicDebug() << "Requesting conversation with ID" << conversationID << "from remote";
+    conversationsWaitingForMessages.insert(conversationID);
+
+    // Request a window of messages
+    qint64 rangeStartTimestamp;
+    qint64 numberToRequest;
+    {
+        QReadLocker locker(&m_conversationsLock);
+        const auto conversation = m_conversations.constFind(conversationID);
+        if (conversation != m_conversations.cend() && !conversation->isEmpty()) {
+            rangeStartTimestamp = conversation->first().date(); // Request starting from the oldest-available message
+            numberToRequest = conversation->count(); // Request an increasing number of messages by requesting more equal to the amount we have
+        } else {
+            rangeStartTimestamp = -1; // Value < 0 indicates to return the newest messages
+            numberToRequest = MIN_NUMBER_TO_REQUEST; // Start off with a small batch
+        }
+    }
+    if (numberToRequest < MIN_NUMBER_TO_REQUEST) {
+        numberToRequest = MIN_NUMBER_TO_REQUEST;
+    }
+    waitingForMessagesLock.unlock();
+
+    // Must not hold the lock here: this is a loopback D-Bus call to an object on the main thread,
+    // which blocks until the main thread handles it, and the main thread may be waiting for this
+    // lock in addMessages()
+    SmsDbusInterface smsInterface(m_device);
+    smsInterface.requestConversation(conversationID, rangeStartTimestamp, numberToRequest);
+
+    waitingForMessagesLock.lockForRead();
+    while (conversationsWaitingForMessages.contains(conversationID)) {
+        waitingForMessages.wait(&waitingForMessagesLock);
+    }
+    waitingForMessagesLock.unlock();
+}
+
+void ConversationCache::conversationsUpdated(const QSet<qint64> &conversationIDs)
+{
+    QWriteLocker locker(&waitingForMessagesLock);
+    // Remove the waiting flag for all conversations which we just processed
+    conversationsWaitingForMessages.subtract(conversationIDs);
+    waitingForMessages.wakeAll();
+}
+
+void ConversationCache::close()
+{
+    QWriteLocker locker(&waitingForMessagesLock);
+    m_closed = true;
+    conversationsWaitingForMessages.clear();
+    waitingForMessages.wakeAll();
+}
+
+bool ConversationCache::isClosed() const
+{
+    QReadLocker locker(&waitingForMessagesLock);
+    return m_closed;
+}
+
 ConversationsDbusInterface::ConversationsDbusInterface(KdeConnectPlugin *plugin)
     : QDBusAbstractAdaptor(const_cast<Device *>(plugin->device()))
     , m_device(plugin->device()->id())
+    , m_cache(std::make_shared<ConversationCache>(m_device))
     , m_lastId(0)
     , m_smsInterface(m_device)
 {
@@ -30,24 +177,23 @@ ConversationsDbusInterface::~ConversationsDbusInterface()
 {
     // Wake all threads which were waiting for a reply from this interface
     // This might result in some noise on dbus, but it's better than leaking a bunch of resources!
-    waitingForMessagesLock.lockForWrite();
-    conversationsWaitingForMessages.clear();
-    waitingForMessages.wakeAll();
-    waitingForMessagesLock.unlock();
+    // The threads may outlive us: they only use the cache, which they keep alive
+    m_cache->close();
 }
 
 QVariantList ConversationsDbusInterface::activeConversations()
 {
+    const auto conversations = m_cache->conversations();
     QList<QVariant> toReturn;
-    toReturn.reserve(m_conversations.size());
+    toReturn.reserve(conversations.size());
 
-    for (auto it = m_conversations.cbegin(); it != m_conversations.cend(); ++it) {
-        const auto &conversation = it.value().values();
+    for (auto it = conversations.cbegin(); it != conversations.cend(); ++it) {
+        const auto &conversation = it.value();
         if (conversation.isEmpty()) {
             // This should really never happen because we create a conversation at the same time
             // as adding a message, but better safe than sorry
             sonicWarning() << "Conversation with ID" << it.key() << "is unexpectedly empty";
-            break;
+            continue;
         }
         const QVariant &message = QVariant::fromValue<ConversationMessage>(*conversation.crbegin());
         toReturn.append(message);
@@ -70,7 +216,7 @@ void ConversationsDbusInterface::requestConversation(const qint64 &conversationI
         return;
     }
 
-    RequestConversationWorker *worker = new RequestConversationWorker(conversationID, start, end, this);
+    RequestConversationWorker *worker = new RequestConversationWorker(conversationID, start, end, m_cache);
     connect(worker, &RequestConversationWorker::conversationMessageRead, this, &ConversationsDbusInterface::conversationUpdated, Qt::QueuedConnection);
     worker->work();
 }
@@ -100,17 +246,13 @@ void ConversationsDbusInterface::addMessages(const QList<ConversationMessage> &m
         }
 
         // Store the Message in the list corresponding to its thread
-        bool newConversation = !m_conversations.contains(threadId);
-        const auto &threadPosition = m_conversations[threadId].insert(message.date(), message);
+        const ConversationCache::Added added = m_cache->addMessage(message);
         m_known_messages[threadId].insert(message.uID());
 
-        // If this message was inserted at the end of the list, it is the latest message in the conversation
-        const bool latestMessage = std::distance(threadPosition, m_conversations[threadId].end()) == 1;
-
         // Tell the world about what just happened
-        if (newConversation) {
+        if (added == ConversationCache::Added::NewConversation) {
             Q_EMIT conversationCreated(QDBusVariant(QVariant::fromValue(message)));
-        } else if (latestMessage) {
+        } else if (added == ConversationCache::Added::LatestMessage) {
             Q_EMIT conversationUpdated(QDBusVariant(QVariant::fromValue(message)));
         }
     }
@@ -122,11 +264,7 @@ void ConversationsDbusInterface::addMessages(const QList<ConversationMessage> &m
         Q_EMIT conversationLoaded(conversationID, numMessages);
     }
 
-    waitingForMessagesLock.lockForWrite();
-    // Remove the waiting flag for all conversations which we just processed
-    conversationsWaitingForMessages.subtract(updatedConversationIDs);
-    waitingForMessages.wakeAll();
-    waitingForMessagesLock.unlock();
+    m_cache->conversationsUpdated(updatedConversationIDs);
 }
 
 void ConversationsDbusInterface::removeMessage(const QString &internalId)
@@ -135,86 +273,11 @@ void ConversationsDbusInterface::removeMessage(const QString &internalId)
     Q_UNUSED(internalId);
 }
 
-QList<ConversationMessage> ConversationsDbusInterface::getConversation(const qint64 &conversationID) const
-{
-    return m_conversations.value(conversationID).values();
-}
-
-void ConversationsDbusInterface::updateConversation(const qint64 &conversationID)
-{
-    // Allow multiple threads to wait for the same conversation. Readers wait
-    // alongside an existing request; only the first thread initiates the fetch.
-    waitingForMessagesLock.lockForRead();
-    if (conversationsWaitingForMessages.contains(conversationID)) {
-        sonicDebug() << "Joining existing wait for conversationID" << conversationID;
-        while (conversationsWaitingForMessages.contains(conversationID)) {
-            waitingForMessages.wait(&waitingForMessagesLock);
-        }
-        waitingForMessagesLock.unlock();
-        return;
-    }
-    waitingForMessagesLock.unlock();
-
-    // Nobody is waiting yet. Take write lock to initiate the request.
-    waitingForMessagesLock.lockForWrite();
-    // Double-check: another thread may have started between our read-unlock and write-lock.
-    if (conversationsWaitingForMessages.contains(conversationID)) {
-        waitingForMessagesLock.unlock();
-        waitingForMessagesLock.lockForRead();
-        while (conversationsWaitingForMessages.contains(conversationID)) {
-            waitingForMessages.wait(&waitingForMessagesLock);
-        }
-        waitingForMessagesLock.unlock();
-        return;
-    }
-
-    sonicDebug() << "Requesting conversation with ID" << conversationID << "from remote";
-    conversationsWaitingForMessages.insert(conversationID);
-
-    // Request a window of messages
-    qint64 rangeStartTimestamp;
-    qint64 numberToRequest;
-    if (m_conversations.contains(conversationID) && m_conversations[conversationID].count() > 0) {
-        rangeStartTimestamp = m_conversations[conversationID].first().date(); // Request starting from the oldest-available message
-        numberToRequest = m_conversations[conversationID].count(); // Request an increasing number of messages by requesting more equal to the amount we have
-    } else {
-        rangeStartTimestamp = -1; // Value < 0 indicates to return the newest messages
-        numberToRequest = MIN_NUMBER_TO_REQUEST; // Start off with a small batch
-    }
-    if (numberToRequest < MIN_NUMBER_TO_REQUEST) {
-        numberToRequest = MIN_NUMBER_TO_REQUEST;
-    }
-    waitingForMessagesLock.unlock();
-
-    // Must not hold the lock here: this is a loopback D-Bus call to an object on the main thread,
-    // which blocks until the main thread handles it, and the main thread may be waiting for this
-    // lock in addMessages()
-    m_smsInterface.requestConversation(conversationID, rangeStartTimestamp, numberToRequest);
-
-    waitingForMessagesLock.lockForRead();
-    while (conversationsWaitingForMessages.contains(conversationID)) {
-        waitingForMessages.wait(&waitingForMessagesLock);
-    }
-    waitingForMessagesLock.unlock();
-}
-
-void ConversationsDbusInterface::sendSmsForConversation(const ConversationMessage &referenceMessage,
-                                                        const QString &messageText,
-                                                        const QVariantList &attachmentUrls)
-{
-    const QList<ConversationAddress> &addressList = referenceMessage.addresses();
-    QVariantList addresses;
-    for (const auto &address : addressList) {
-        addresses << QVariant::fromValue(address);
-    }
-    m_smsInterface.sendSms(addresses, messageText, attachmentUrls, referenceMessage.subID());
-}
-
 void ConversationsDbusInterface::replyToConversation(const qint64 &conversationID, const QString &message, const QVariantList &attachmentUrls)
 {
-    const auto messagesList = m_conversations[conversationID];
+    const auto messagesList = m_cache->getConversation(conversationID);
     if (!messagesList.isEmpty()) {
-        sendSmsForConversation(messagesList.first(), message, attachmentUrls);
+        sendSmsForConversation(m_smsInterface, messagesList.first(), message, attachmentUrls);
         return;
     }
 
@@ -225,21 +288,28 @@ void ConversationsDbusInterface::replyToConversation(const qint64 &conversationI
     // because this is a one-shot task that does not need to signal results back.
     sonicWarning() << "Conversation" << conversationID << "not in cache, requesting from phone";
 
-    QThread *thread = QThread::create([this, conversationID, message, attachmentUrls]() {
+    // It doesn't capture `this`, because it can still be running when the interface is deleted.
+    QThread *thread = QThread::create([cache = m_cache, device = m_device, conversationID, message, attachmentUrls]() {
         // Retry a few times as a safety net in case the phone responds before
         // the cache is populated. The first request should normally succeed.
         const int maxRetries = 3;
-        for (int attempt = 0; attempt < maxRetries && m_conversations[conversationID].isEmpty(); ++attempt) {
-            updateConversation(conversationID);
+        for (int attempt = 0; attempt < maxRetries && cache->getConversation(conversationID).isEmpty(); ++attempt) {
+            cache->updateConversation(conversationID);
         }
 
-        const auto updatedMessages = m_conversations[conversationID];
+        const auto updatedMessages = cache->getConversation(conversationID);
         if (updatedMessages.isEmpty()) {
             sonicWarning() << "Conversation" << conversationID << "still empty after requesting from phone, cannot send";
             return;
         }
 
-        sendSmsForConversation(updatedMessages.first(), message, attachmentUrls);
+        if (cache->isClosed()) {
+            sonicWarning() << "The device went away before the reply to conversation" << conversationID << "could be sent";
+            return;
+        }
+
+        SmsDbusInterface smsInterface(device);
+        sendSmsForConversation(smsInterface, updatedMessages.first(), message, attachmentUrls);
     });
     connect(thread, &QThread::finished, thread, &QObject::deleteLater);
     thread->start();

@@ -11,11 +11,10 @@
 #include <QObject>
 #include <Sonic/Logging/Log>
 
-RequestConversationWorker::RequestConversationWorker(const qint64 &conversationID, int start, int end, ConversationsDbusInterface *interface)
-    : // QObject(interface)
-    conversationID(conversationID)
+RequestConversationWorker::RequestConversationWorker(const qint64 &conversationID, int start, int end, const std::shared_ptr<ConversationCache> &cache)
+    : conversationID(conversationID)
     , start(start)
-    , parent(interface)
+    , m_cache(cache)
     , m_thread(new QThread)
 {
     Q_ASSERT(end >= start && "Not allowed to have a negative-length range");
@@ -30,7 +29,7 @@ RequestConversationWorker::RequestConversationWorker(const qint64 &conversationI
 
 void RequestConversationWorker::handleRequestConversation()
 {
-    auto messagesList = parent->getConversation(conversationID);
+    auto messagesList = m_cache->getConversation(conversationID);
 
     if (messagesList.isEmpty()) {
         // The phone advertised a conversation with no messages (likely a junk ID,
@@ -50,9 +49,9 @@ void RequestConversationWorker::handleRequestConversation()
         // In this case, the cache wasn't able to satisfy the request fully. Get more.
 
         size_t numRemaining = howMany - numHandled;
-        parent->updateConversation(conversationID);
-        messagesList = parent->getConversation(conversationID);
-        // ConversationsDbusInterface::updateConversation blocks until it sees new messages in the requested conversation
+        m_cache->updateConversation(conversationID);
+        messagesList = m_cache->getConversation(conversationID);
+        // ConversationCache::updateConversation blocks until it sees new messages in the requested conversation
         replyForConversation(messagesList, start + numHandled, numRemaining);
     } else {
         // The cache was able to fully satisfy the request but we need to check that it isn't running dry
@@ -63,7 +62,7 @@ void RequestConversationWorker::handleRequestConversation()
         double percentRemaining = ((double)numRemainingMessages / numCachedMessages) * 100;
 
         if (percentRemaining < CACHE_LOW_WATER_MARK_PERCENT || numRemainingMessages < MIN_NUMBER_TO_REQUEST) {
-            parent->updateConversation(conversationID);
+            m_cache->updateConversation(conversationID);
         }
     }
 

@@ -22,7 +22,7 @@ class RequestConversationWorker : public QObject
     Q_OBJECT
 
 public:
-    RequestConversationWorker(const qint64 &conversationID, int start, int end, ConversationsDbusInterface *interface);
+    RequestConversationWorker(const qint64 &conversationID, int start, int end, const std::shared_ptr<ConversationCache> &cache);
 
 public Q_SLOTS:
     /**
@@ -43,7 +43,7 @@ private:
     qint64 conversationID;
     int start; // Start of range to request messages
     size_t howMany; // Number of messages being requested
-    ConversationsDbusInterface *parent;
+    const std::shared_ptr<ConversationCache> m_cache; // Not the interface: it can be deleted while we work
 
     QThread *m_thread;
 
