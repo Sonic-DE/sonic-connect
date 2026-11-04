@@ -122,7 +122,7 @@ void BluetoothLinkProviderImpl::connectError()
     disconnect(socket, &QBluetoothSocket::readyRead, this, nullptr);
     disconnect(socket, QOverload<QBluetoothSocket::SocketError>::of(&QBluetoothSocket::errorOccurred), this, nullptr);
 
-    mSockets.remove(socket->peerAddress());
+    // Not in mSockets yet: an entry for this peer belongs to a connection it made to us
     socket->deleteLater();
 }
 
@@ -144,7 +144,7 @@ void BluetoothLinkProviderImpl::serviceDiscovered(const QBluetoothServiceInfo &o
                  << old_info.serviceDescription() << old_info.socketProtocol() << old_info.isValid() << old_info.isComplete() << old_info.isRegistered()
                  << old_info.serviceClassUuids();
 
-    auto info = *(new QBluetoothServiceInfo(old_info));
+    QBluetoothServiceInfo info(old_info);
     info.setServiceUuid(mServiceUuid);
     if (mSockets.contains(info.device().address())) {
         sonicDebug() << "BluetoothLinkProviderImpl::serviceDiscovered sockets contains address, returning";
@@ -197,6 +197,7 @@ void BluetoothLinkProviderImpl::clientConnected(QPointer<QBluetoothSocket> socke
     }
 
     ConnectionMultiplexer *multiplexer = new ConnectionMultiplexer(socket, this);
+    socket->setParent(multiplexer);
 
     mSockets.insert(peer, multiplexer);
     disconnect(socket, nullptr, this, nullptr);
@@ -260,7 +261,13 @@ void BluetoothLinkProviderImpl::clientIdentityReceived(const QBluetoothAddress &
         socket->close();
         return;
     }
-    BluetoothDeviceLink *deviceLink = new BluetoothDeviceLink(deviceInfo, mParent, mSockets[peer], socket);
+    ConnectionMultiplexer *multiplexer = mSockets.value(peer);
+    if (!multiplexer) {
+        sonicDebug() << "BluetoothLinkProviderImpl:" << peer << "disconnected while we were reading its identity";
+        socket->close();
+        return;
+    }
+    BluetoothDeviceLink *deviceLink = new BluetoothDeviceLink(deviceInfo, mParent, multiplexer, socket);
 
     DeviceInfo myDeviceInfo = KdeConnectConfig::instance().deviceInfo();
     NetworkPacket myIdentity = myDeviceInfo.toIdentityPacket();
@@ -274,8 +281,8 @@ void BluetoothLinkProviderImpl::clientIdentityReceived(const QBluetoothAddress &
         addLink(deviceLink, deviceInfo.id);
 
     } else {
-        // Connection might be lost. Delete it.
-        delete deviceLink;
+        // Connection might be lost. Delete it, but not while its own signals are still being handled.
+        deviceLink->deleteLater();
     }
 
     // We don't delete the socket because now it's owned by the BluetoothDeviceLink
@@ -285,8 +292,20 @@ void BluetoothLinkProviderImpl::clientIdentityReceived(const QBluetoothAddress &
 void BluetoothLinkProviderImpl::serverNewConnection()
 {
     sonicDebug() << "BluetoothLinkProviderImpl::serverNewConnection executed";
-    QBluetoothSocket *socket = mBluetoothServer->nextPendingConnection();
+    auto *server = qobject_cast<QBluetoothServer *>(sender());
+    if (!server || server != mBluetoothServer) {
+        sonicDebug() << "Ignoring connection from a stale server";
+        return;
+    }
 
+    while (server->hasPendingConnections()) {
+        QBluetoothSocket *socket = server->nextPendingConnection();
+        handleIncomingSocket(socket);
+    }
+}
+
+void BluetoothLinkProviderImpl::handleIncomingSocket(QBluetoothSocket *socket)
+{
     sonicDebug() << socket->peerAddress() << "Received connection";
 
     QBluetoothAddress peer = socket->peerAddress();
@@ -299,6 +318,7 @@ void BluetoothLinkProviderImpl::serverNewConnection()
     }
 
     ConnectionMultiplexer *multiplexer = new ConnectionMultiplexer(socket, this);
+    socket->setParent(multiplexer);
 
     sonicDebug() << socket->peerAddress() << "Multiplexer Instantiated";
 
@@ -375,7 +395,7 @@ void BluetoothLinkProviderImpl::serverDataReceived(const QBluetoothAddress &peer
     QString certificateBody = receivedPacket.get<QString>(QStringLiteral("certificate"));
     if (certificateBody.startsWith(QStringLiteral("-----BEGIN CERTIFICATE-----")) == false) {
         sonicDebug() << "BluetoothLinkProviderImpl serverDataReceived remoteDeviceInfo fixing PEM encoding";
-        certificateBody = certificateBody.prepend(QStringLiteral("-----BEGIN CERTIFICATE-----\n")).append(QStringLiteral("-----END CERTIFICATE-----\n"));
+        certificateBody = certificateBody.prepend(QStringLiteral("-----BEGIN CERTIFICATE-----\n")).append(QStringLiteral("\n-----END CERTIFICATE-----\n"));
     }
     QSslCertificate receivedCertificate(certificateBody.toLatin1());
     DeviceInfo deviceInfo = DeviceInfo::FromIdentityPacketAndCert(receivedPacket, receivedCertificate);
@@ -387,7 +407,13 @@ void BluetoothLinkProviderImpl::serverDataReceived(const QBluetoothAddress &peer
         socket->close();
         return;
     }
-    BluetoothDeviceLink *deviceLink = new BluetoothDeviceLink(deviceInfo, mParent, mSockets[peer], socket);
+    ConnectionMultiplexer *multiplexer = mSockets.value(peer);
+    if (!multiplexer) {
+        sonicDebug() << "BluetoothLinkProviderImpl:" << peer << "disconnected while we were reading its identity";
+        socket->close();
+        return;
+    }
+    BluetoothDeviceLink *deviceLink = new BluetoothDeviceLink(deviceInfo, mParent, multiplexer, socket);
 
     addLink(deviceLink, deviceInfo.id);
 }
@@ -413,8 +439,10 @@ bool BluetoothLinkProviderImpl::isCertificateValid(const DeviceInfo &deviceInfo)
 void BluetoothLinkProviderImpl::onLinkDestroyed(const QString &deviceId, DeviceLink *oldPtr)
 {
     sonicDebug() << "BluetoothLinkProviderImpl deviceLinkDestroyed" << deviceId;
-    DeviceLink *link = mLinks.take(deviceId);
-    Q_ASSERT(link == oldPtr);
+    // A link that failed its handshake was never added, so another one can be stored for this device
+    if (mLinks.value(deviceId) == oldPtr) {
+        mLinks.remove(deviceId);
+    }
 }
 
 void BluetoothLinkProviderImpl::socketDisconnected(const QBluetoothAddress &peer, MultiplexChannel *socket)
@@ -423,7 +451,11 @@ void BluetoothLinkProviderImpl::socketDisconnected(const QBluetoothAddress &peer
     disconnect(socket, nullptr, this, nullptr);
     sonicDebug() << "socketDisconnected :: After calling disconnect";
 
-    mSockets.remove(peer);
+    // Once there is a BluetoothDeviceLink, it owns the multiplexer and deletes it
+    ConnectionMultiplexer *multiplexer = mSockets.take(peer);
+    if (multiplexer && multiplexer->parent() == this) {
+        multiplexer->deleteLater();
+    }
     sonicDebug() << "socketDisconnected :: After calling remove";
 }
 
