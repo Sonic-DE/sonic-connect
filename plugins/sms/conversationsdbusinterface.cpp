@@ -63,7 +63,7 @@ ConversationCache::Added ConversationCache::addMessage(const ConversationMessage
 
     QWriteLocker locker(&m_conversationsLock);
     const bool newConversation = !m_conversations.contains(threadId);
-    const auto &threadPosition = m_conversations[threadId].insert(message.date(), message);
+    const auto &threadPosition = m_conversations[threadId].insert({message.date(), message.uID()}, message);
 
     if (newConversation) {
         return Added::NewConversation;

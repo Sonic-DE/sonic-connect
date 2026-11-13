@@ -85,10 +85,12 @@ private:
     /**
      * Mapping of threadID to the messages which make up that thread
      *
-     * The messages are stored as a QMap of the timestamp to the actual message object so that
-     * we can use .values() to get a sorted list of messages from least- to most-recent
+     * The messages are stored as a QMap of (timestamp, uID) to the actual message object so that
+     * we can use .values() to get a sorted list of messages from least- to most-recent.
+     * The uID is part of the key because several messages can share a timestamp (eg: MMS dates
+     * only have one-second precision), and they must not overwrite each other (BUG 528719)
      */
-    QHash<qint64, QMap<qint64, ConversationMessage>> m_conversations;
+    QHash<qint64, QMap<std::pair<qint64, qint32>, ConversationMessage>> m_conversations;
 
     /**
      * Protects m_conversations: only the main thread changes it, but worker threads read it
