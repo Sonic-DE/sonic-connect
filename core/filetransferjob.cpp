@@ -9,6 +9,7 @@
 #include "daemon.h"
 #include <Sonic/Logging/Log>
 
+#include <QAbstractSocket>
 #include <QFileInfo>
 #include <QNetworkAccessManager>
 #include <qalgorithms.h>
@@ -76,6 +77,22 @@ void FileTransferJob::doStart()
         startTransfer();
 
     connect(m_origin.data(), &QIODevice::readyRead, this, &FileTransferJob::startTransfer);
+
+    // If the payload connection fails before anything arrives, nothing else would end this job
+    if (const auto socket = qobject_cast<QAbstractSocket *>(m_origin.data())) {
+        const auto failIfNothingArrived = [this, socket] {
+            if (!m_reply && !socket->bytesAvailable()) {
+                sonicDebug() << "Payload connection failed before any data arrived" << socket->error() << socket->errorString();
+                setError(4);
+                setErrorText(socket->errorString());
+                emitResult();
+            }
+        };
+        connect(socket, &QAbstractSocket::errorOccurred, this, failIfNothingArrived);
+        if (socket->state() == QAbstractSocket::UnconnectedState) {
+            failIfNothingArrived();
+        }
+    }
 }
 
 void FileTransferJob::startTransfer()
@@ -110,6 +127,9 @@ void FileTransferJob::startTransfer()
 
 void FileTransferJob::transferFinished()
 {
+    // Keep the pointer: startTransfer() uses it to know that the transfer already ran
+    m_reply->deleteLater();
+
     if (m_reply->error()) {
         sonicDebug() << "Couldn't transfer the file successfully" << m_reply->error() << m_reply->errorString();
         setError(m_reply->error());
@@ -148,6 +168,7 @@ bool FileTransferJob::doKill()
 {
     if (m_reply) {
         m_reply->close();
+        m_reply->deleteLater();
     }
     if (m_origin) {
         m_origin->close();
