@@ -186,7 +186,7 @@ void SharePlugin::receivePacket(const NetworkPacket &np)
                 proc->closeWriteChannel();
             } else {
                 QTemporaryFile tmpFile;
-                tmpFile.setFileTemplate(QStringLiteral("kdeconnect-XXXXXX.txt"));
+                tmpFile.setFileTemplate(QDir::temp().filePath(QStringLiteral("kdeconnect-XXXXXX.txt")));
                 tmpFile.setAutoRemove(false);
                 if (!tmpFile.open()) {
                     sonicWarning() << "Could not create a file for the shared text:" << tmpFile.errorString();
