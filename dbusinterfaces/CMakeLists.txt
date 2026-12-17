@@ -23,7 +23,16 @@ function(geninterface source_file output_basename)
         DEPENDS ${output_basename}.h
     )
 
+    # qt_add_dbus_interface() leaves its classes out of the metatypes, which QML needs for the base types
+    set(moc_file ${CMAKE_CURRENT_BINARY_DIR}/${output_basename}_metatypes.cpp)
+    add_custom_command(OUTPUT ${moc_file}.json
+        COMMAND Qt6::moc --output-json -o ${moc_file} ${CMAKE_CURRENT_BINARY_DIR}/${output_basename}.h
+        BYPRODUCTS ${moc_file}
+        DEPENDS ${fake_file}
+    )
+
     set(dbusinterfaces_SRC ${dbusinterfaces_SRC} ${generated_sources} ${fake_file} PARENT_SCOPE)
+    set(dbusinterfaces_JSON ${dbusinterfaces_JSON} ${moc_file}.json PARENT_SCOPE)
 endfunction()
 
 set(dbusinterfaces_SRC
@@ -86,4 +95,20 @@ LINK_PRIVATE
     Sonic::Logging
 )
 
-qt_extract_metatypes(kdeconnectdbusinterfaces)
+# Qt's base class has no Q_OBJECT, so Qt's own metatypes don't describe it
+set(qdbusbase_json ${CMAKE_CURRENT_BINARY_DIR}/qdbusabstractinterfacebase.json)
+file(CONFIGURE OUTPUT ${qdbusbase_json} @ONLY CONTENT [[
+{
+    "classes": [
+        {
+            "className": "QDBusAbstractInterfaceBase",
+            "object": true,
+            "qualifiedClassName": "QDBusAbstractInterfaceBase",
+            "superClasses": [ { "access": "public", "name": "QObject" } ]
+        }
+    ],
+    "inputFile": "qdbusabstractinterface.h"
+}
+]])
+
+qt_extract_metatypes(kdeconnectdbusinterfaces MANUAL_MOC_JSON_FILES ${dbusinterfaces_JSON} ${qdbusbase_json})
