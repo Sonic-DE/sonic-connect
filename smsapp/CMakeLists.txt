@@ -65,6 +65,7 @@ target_link_libraries(kdeconnect-sms PRIVATE
     KF6::CoreAddons
     KF6::DBusAddons
     KF6::I18n
+    KF6::I18nQml
     KF6::People
     KF6::ColorScheme
     KF6::Crash

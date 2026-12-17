@@ -219,7 +219,12 @@ KIO::WorkerResult KioKdeconnect::listAllDevices()
         const QString icon = QStringLiteral("kdeconnect");
 
         KIO::UDSEntry entry;
-        entry.reserve(6);
+        entry.reserve({KIO::UDSEntry::UDS_NAME,
+                       KIO::UDSEntry::UDS_ICON_NAME,
+                       KIO::UDSEntry::UDS_FILE_TYPE,
+                       KIO::UDSEntry::UDS_ACCESS,
+                       KIO::UDSEntry::UDS_MIME_TYPE,
+                       KIO::UDSEntry::UDS_URL});
         entry.fastInsert(KIO::UDSEntry::UDS_NAME, name);
         entry.fastInsert(KIO::UDSEntry::UDS_ICON_NAME, icon);
         entry.fastInsert(KIO::UDSEntry::UDS_FILE_TYPE, QT_STAT_DIR);
@@ -233,7 +238,7 @@ KIO::WorkerResult KioKdeconnect::listAllDevices()
 
     // We also need a non-null and writable UDSentry for "."
     KIO::UDSEntry entry;
-    entry.reserve(4);
+    entry.reserve({KIO::UDSEntry::UDS_NAME, KIO::UDSEntry::UDS_FILE_TYPE, KIO::UDSEntry::UDS_SIZE, KIO::UDSEntry::UDS_ACCESS});
     entry.fastInsert(KIO::UDSEntry::UDS_NAME, QStringLiteral("."));
     entry.fastInsert(KIO::UDSEntry::UDS_FILE_TYPE, QT_STAT_DIR);
     entry.fastInsert(KIO::UDSEntry::UDS_SIZE, 0);
@@ -292,7 +297,7 @@ KIO::WorkerResult KioKdeconnect::listDevice(const QString &device)
         const QString icon = QStringLiteral("folder");
 
         KIO::UDSEntry entry;
-        entry.reserve(6);
+        entry.reserve({KIO::UDSEntry::UDS_NAME, KIO::UDSEntry::UDS_ICON_NAME, KIO::UDSEntry::UDS_FILE_TYPE, KIO::UDSEntry::UDS_ACCESS});
         entry.fastInsert(KIO::UDSEntry::UDS_NAME, name);
         entry.fastInsert(KIO::UDSEntry::UDS_ICON_NAME, icon);
         entry.fastInsert(KIO::UDSEntry::UDS_FILE_TYPE, QT_STAT_DIR);
@@ -304,7 +309,7 @@ KIO::WorkerResult KioKdeconnect::listDevice(const QString &device)
 
     // We also need a non-null and writable UDSentry for "."
     KIO::UDSEntry entry;
-    entry.reserve(4);
+    entry.reserve({KIO::UDSEntry::UDS_NAME, KIO::UDSEntry::UDS_FILE_TYPE, KIO::UDSEntry::UDS_SIZE, KIO::UDSEntry::UDS_ACCESS});
     entry.fastInsert(KIO::UDSEntry::UDS_NAME, QStringLiteral("."));
     entry.fastInsert(KIO::UDSEntry::UDS_FILE_TYPE, QT_STAT_DIR);
     entry.fastInsert(KIO::UDSEntry::UDS_SIZE, 0);

@@ -8,7 +8,7 @@ set (RELEASE_SERVICE_VERSION "${RELEASE_SERVICE_VERSION_MAJOR}.${RELEASE_SERVICE
 
 project(kdeconnect VERSION ${RELEASE_SERVICE_VERSION})
 
-set(KF_MIN_VERSION "6.0.0")
+set(KF_MIN_VERSION "6.29.0")
 set(QT_MIN_VERSION "6.7.0")
 
 set(CMAKE_CXX_STANDARD 20)
@@ -77,6 +77,7 @@ set_package_properties(KF6Kirigami2 PROPERTIES
     TYPE RUNTIME
 )
 
+find_package(SonicLogging ${KF_MIN_VERSION} CONFIG REQUIRED)
 find_package(KF6KirigamiAddons 0.11 REQUIRED)
 set_package_properties(KF6KirigamiAddons PROPERTIES
     TYPE REQUIRED

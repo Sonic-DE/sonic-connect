@@ -25,9 +25,13 @@
 #include <KPluginFactory>
 #include <KSystemClipboard>
 
+#include <Sonic/Logging/Logging>
+
 #include "core/daemon.h"
 #include "core/filetransferjob.h"
-#include "plugin_share_debug.h"
+
+SONIC_LOGGING_COMPONENT("org.sonicde.connect.share")
+SONIC_LOGGING_AUTO_INSTALL()
 
 K_PLUGIN_CLASS_WITH_JSON(SharePlugin, "kdeconnect_share.json")
 
@@ -49,7 +53,7 @@ QUrl SharePlugin::destinationDir() const
     KJob *job = KIO::mkpath(dir);
     bool ret = job->exec();
     if (!ret) {
-        qWarning() << "couldn't create" << dir;
+        sonicWarning() << "couldn't create" << dir;
     }
 
     return dir;
@@ -61,7 +65,7 @@ QUrl SharePlugin::getFileDestination(const QString filename) const
     const QString dir = QDir::cleanPath(destDir.absolutePath());
     const QString filePath = QDir::cleanPath(destDir.absoluteFilePath(filename));
     if (!filePath.startsWith(dir + QStringLiteral("/"))) {
-        qCWarning(KDECONNECT_PLUGIN_SHARE) << "Directory traversal detected";
+        sonicWarning() << "Directory traversal detected";
         return QUrl();
     }
     return QUrl::fromLocalFile(filePath);
@@ -103,7 +107,7 @@ void SharePlugin::receivePacket(const NetworkPacket &np)
         //TODO: Write a test like this
         if (np.type() == PACKET_TYPE_PING) {
 
-            qCDebug(KDECONNECT_PLUGIN_SHARE) << "sending file" << (QDesktopServices::storageLocation(QDesktopServices::HomeLocation) + "/.bashrc");
+            sonicDebug() << "sending file" << (QDesktopServices::storageLocation(QDesktopServices::HomeLocation) + "/.bashrc");
 
             NetworkPacket out(PACKET_TYPE_SHARE_REQUEST);
             out.set("filename", mDestinationDir + "itworks.txt");
@@ -117,10 +121,10 @@ void SharePlugin::receivePacket(const NetworkPacket &np)
         }
     */
 
-    qCDebug(KDECONNECT_PLUGIN_SHARE) << "File transfer";
+    sonicDebug() << "File transfer";
 
     if (np.hasPayload() || np.has(QStringLiteral("filename"))) {
-        //         qCDebug(KDECONNECT_PLUGIN_SHARE) << "receiving file" << filename << "in" << dir << "into" << destination;
+        //         sonicDebug() << "receiving file" << filename << "in" << dir << "into" << destination;
         const QString filename = cleanFilename(np.get<QString>(QStringLiteral("filename"), QString::number(QDateTime::currentMSecsSinceEpoch())));
         const QUrl destination = getFileDestination(filename);
         if (destination.isEmpty()) {
@@ -187,7 +191,10 @@ void SharePlugin::receivePacket(const NetworkPacket &np)
                 QTemporaryFile tmpFile;
                 tmpFile.setFileTemplate(QStringLiteral("kdeconnect-XXXXXX.txt"));
                 tmpFile.setAutoRemove(false);
-                tmpFile.open();
+                if (!tmpFile.open()) {
+                    sonicWarning() << "Could not create a file for the shared text:" << tmpFile.errorString();
+                    return;
+                }
                 tmpFile.write(text.toUtf8());
                 tmpFile.close();
 
@@ -220,7 +227,7 @@ void SharePlugin::receivePacket(const NetworkPacket &np)
         QDesktopServices::openUrl(url);
         Q_EMIT shareReceived(url.toString());
     } else {
-        qCDebug(KDECONNECT_PLUGIN_SHARE) << "Error: Nothing attached!";
+        sonicDebug() << "Error: Nothing attached!";
     }
 }
 
@@ -231,12 +238,12 @@ void SharePlugin::finished(KJob *job, const qint64 dateCreated, const qint64 dat
         setDateCreated(ftjob->destination(), dateCreated);
         setDateModified(ftjob->destination(), dateModified);
         Q_EMIT shareReceived(ftjob->destination().toString());
-        qCDebug(KDECONNECT_PLUGIN_SHARE) << "File transfer finished." << ftjob->destination();
+        sonicDebug() << "File transfer finished." << ftjob->destination();
         if (open) {
             QDesktopServices::openUrl(ftjob->destination());
         }
     } else {
-        qCDebug(KDECONNECT_PLUGIN_SHARE) << "File transfer failed." << (ftjob ? ftjob->destination() : QUrl());
+        sonicDebug() << "File transfer failed." << (ftjob ? ftjob->destination() : QUrl());
     }
 }
 

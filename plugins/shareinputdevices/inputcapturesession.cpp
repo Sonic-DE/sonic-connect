@@ -445,6 +445,9 @@ void InputCaptureSession::handleEiEvent(ei_event *event)
     case EI_EVENT_DEVICE_RESUMED:
         qCDebug(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Unexpected event of type" << ei_event_get_type(event);
         break;
+    default:
+        // Nothing to do: EI_EVENT_SYNC is answered by the unref below, and newer libei versions add types.
+        break;
     }
     ei_event_unref(event);
 }
