@@ -27,10 +27,6 @@
 #include "remotesinksmodel.h"
 #include "responsewaiter.h"
 
-#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD)
-#include "pointerlockerwayland.h"
-#endif
-
 class KdeConnectPluginConfigForeign
 {
     Q_GADGET
@@ -419,14 +415,7 @@ class AbstractPointerLockerForeign
 public:
     static AbstractPointerLocker *create(QQmlEngine *, QJSEngine *)
     {
-        AbstractPointerLocker *ret;
-#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD)
-        if (qGuiApp->platformName() == QLatin1String("wayland"))
-            ret = new PointerLockerWayland;
-        else
-#endif
-            ret = new PointerLockerQt;
-        return ret;
+        return new PointerLockerQt;
     }
 
 private:

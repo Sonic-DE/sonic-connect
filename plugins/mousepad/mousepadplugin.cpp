@@ -16,7 +16,6 @@
 #elif defined(Q_OS_MACOS)
 #include "macosremoteinput.h"
 #else
-#include "waylandremoteinput.h"
 #if WITH_X11
 #include "x11remoteinput.h"
 #endif
@@ -33,9 +32,6 @@ MousepadPlugin::MousepadPlugin(QObject *parent, const QVariantList &args)
 #elif defined(Q_OS_MACOS)
     m_impl = new MacOSRemoteInput(this);
 #else
-    if (QGuiApplication::platformName().startsWith(QLatin1String("wayland"), Qt::CaseInsensitive)) {
-        m_impl = new WaylandRemoteInput(this);
-    }
 #if WITH_X11
     if (QGuiApplication::platformName() == QLatin1String("xcb")) {
         m_impl = new X11RemoteInput(this);

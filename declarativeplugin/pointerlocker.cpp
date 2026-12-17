@@ -38,7 +38,6 @@ void PointerLockerQt::setLocked(bool lock)
     m_isLocked = lock;
 
     if (lock) {
-        /* Cursor needs to be hidden such that Xwayland emulates warps. */
         QGuiApplication::setOverrideCursor(QCursor(Qt::BlankCursor));
         m_originalPosition = QCursor::pos();
         m_window->installEventFilter(this);

@@ -30,7 +30,6 @@ Dependencies:
     'frameworks/kpackage': '@latest-kf6'
     'frameworks/kstatusnotifieritem': '@latest-kf6'
     'libraries/pulseaudio-qt': '@latest-kf6'
-    'libraries/plasma-wayland-protocols': '@latest-kf6'
  - 'on': ['Linux/Qt6', 'Linux/Qt6Next']
    'require':
     'frameworks/modemmanager-qt': '@latest-kf6'
