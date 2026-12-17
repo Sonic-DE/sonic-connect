@@ -9,10 +9,7 @@
 #include "conversationlistmodel.h"
 #include "smshelper.h"
 
-#include <QLoggingCategory>
 #include <QString>
-
-Q_LOGGING_CATEGORY(KDECONNECT_SMS_CONVERSATIONS_SORT_FILTER_PROXY_MODEL, "kdeconnect.sms.conversations_sort_filter_proxy")
 
 #define INVALID_THREAD_ID -1
 

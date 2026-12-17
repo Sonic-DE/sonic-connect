@@ -6,7 +6,6 @@
 
 #include "loopbacklinkprovider.h"
 
-#include "core_debug.h"
 
 LoopbackLinkProvider::LoopbackLinkProvider(bool disabled)
     : enabled(!disabled)

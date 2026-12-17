@@ -9,9 +9,9 @@
 #include "connectionmultiplexer.h"
 #include "multiplexchannel.h"
 
-#include "core_debug.h"
 #include <QBluetoothSocket>
 #include <QCoreApplication>
+#include <Sonic/Logging/Log>
 
 BluetoothUploadJob::BluetoothUploadJob(const QSharedPointer<QIODevice> &data, ConnectionMultiplexer *connection, QObject *parent)
     : QObject(parent)
@@ -31,7 +31,7 @@ QVariantMap BluetoothUploadJob::transferInfo() const
 void BluetoothUploadJob::start()
 {
     if (!mData->open(QIODevice::ReadOnly)) {
-        qCWarning(KDECONNECT_CORE) << "error when opening the input to upload";
+        sonicWarning() << "error when opening the input to upload";
         return; // TODO: Handle error, clean up...
     }
     connect(mSocket.data(), &MultiplexChannel::bytesWritten, this, &BluetoothUploadJob::writeSome);
@@ -47,7 +47,7 @@ void BluetoothUploadJob::writeSome()
         int bytesWritten = mSocket->write(mData->read(bytes));
 
         if (bytesWritten < 0) {
-            qCWarning(KDECONNECT_CORE) << "error when writing data to bluetooth upload" << bytes << mData->bytesAvailable();
+            sonicWarning() << "error when writing data to bluetooth upload" << bytes << mData->bytesAvailable();
             errorOccurred = true;
             break;
         }

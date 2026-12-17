@@ -6,7 +6,7 @@
 
 #include "mpriscontrolplugin-win.h"
 
-#include "plugin_mpriscontrol_debug.h"
+#include <Sonic/Logging/Log>
 #include <core/device.h>
 
 #include <KLocalizedString>
@@ -51,10 +51,10 @@ MprisControlPlugin::MprisControlPlugin(QObject *parent, const QVariantList &args
                         Qt::QueuedConnection);
                 });
         } else {
-            qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to obtain Session Manager.";
+            sonicWarning() << "Failed to obtain Session Manager.";
         }
     } catch (winrt::hresult_error e) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to register mediaSessionsChanged listener";
+        sonicWarning() << "Failed to register mediaSessionsChanged listener";
     }
     this->updatePlayerList();
 }
@@ -64,7 +64,7 @@ std::optional<GlobalSystemMediaTransportControlsSession> MprisControlPlugin::get
     auto entry = playerList.constFind(playerName);
 
     if (entry == playerList.constEnd()) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Event received for no longer tracked session" << playerName;
+        sonicWarning() << "Event received for no longer tracked session" << playerName;
         return std::nullopt;
     }
 
@@ -103,7 +103,7 @@ void MprisControlPlugin::addMediaProperties(NetworkPacket &np, const GlobalSyste
         artist = QString::fromWCharArray(mediaProperties.Artist().c_str());
         album = QString::fromWCharArray(mediaProperties.AlbumTitle().c_str());
     } catch (winrt::hresult_error e) {
-        qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to get media properties";
+        sonicDebug() << "Failed to get media properties";
     }
     QString artUrl = albumArtUrl(title, artist, album);
 
@@ -111,7 +111,7 @@ void MprisControlPlugin::addMediaProperties(NetworkPacket &np, const GlobalSyste
     np.set(QStringLiteral("artist"), artist);
     np.set(QStringLiteral("album"), album);
     np.set(QStringLiteral("albumArtUrl"), artUrl);
-    // qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "DEBUG media properties" << title << artist << album << artUrl;
+    // sonicWarning() << "DEBUG media properties" << title << artist << album << artUrl;
 
     np.set(QStringLiteral("url"), QString());
     addTimelineProperties(np, player, true); // "length"
@@ -121,7 +121,7 @@ void MprisControlPlugin::addPlaybackInfo(NetworkPacket &np, const GlobalSystemMe
 {
     auto playbackInfo = player.GetPlaybackInfo();
     if (!playbackInfo) {
-        qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to get playback info";
+        sonicDebug() << "Failed to get playback info";
         return;
     }
     np.set(QStringLiteral("isPlaying"), playbackInfo.PlaybackStatus() == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing);
@@ -186,7 +186,7 @@ void MprisControlPlugin::sendMediaProperties(const QString &playerName, const Gl
     try {
         addMediaProperties(np, player);
     } catch (const winrt::hresult_error &) {
-        qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to read media properties of" << playerName;
+        sonicDebug() << "Failed to read media properties of" << playerName;
         return;
     }
     sendPacket(np);
@@ -199,7 +199,7 @@ void MprisControlPlugin::sendPlaybackInfo(const QString &playerName, const Globa
     try {
         addPlaybackInfo(np, player);
     } catch (const winrt::hresult_error &) {
-        qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to read playback info of" << playerName;
+        sonicDebug() << "Failed to read playback info of" << playerName;
         return;
     }
     sendPacket(np);
@@ -212,7 +212,7 @@ void MprisControlPlugin::sendTimelineProperties(const QString &playerName, const
     try {
         addTimelineProperties(np, player);
     } catch (const winrt::hresult_error &) {
-        qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to read timeline properties of" << playerName;
+        sonicDebug() << "Failed to read timeline properties of" << playerName;
         return;
     }
     sendPacket(np);
@@ -240,8 +240,7 @@ void MprisControlPlugin::updatePlayerList()
             try {
                 playerName = AppInfo::GetFromAppUserModelId(playerName).DisplayInfo().DisplayName();
             } catch (winrt::hresult_error e) {
-                qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL)
-                    << QString::fromWCharArray(playerName.c_str()) << "doesn\'t have a valid AppUserModelID! Sending as-is..";
+                sonicDebug() << QString::fromWCharArray(playerName.c_str()) << "doesn\'t have a valid AppUserModelID! Sending as-is..";
             }
 #endif
             QString uniqueName = QString::fromWCharArray(playerName.c_str());
@@ -271,7 +270,7 @@ void MprisControlPlugin::updatePlayerList()
                                              addPlaybackInfo(np, sender);
                                              queuePacket(np);
                                          } catch (const winrt::hresult_error &) {
-                                             qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to read playback info in event handler";
+                                             sonicDebug() << "Failed to read playback info in event handler";
                                          }
                                      })
                 .swap(playbackInfoChangedHandlers[i]);
@@ -292,7 +291,7 @@ void MprisControlPlugin::updatePlayerList()
                                                 addMediaProperties(np, sender);
                                                 queuePacket(np);
                                             } catch (const winrt::hresult_error &) {
-                                                qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to read media properties in event handler";
+                                                sonicDebug() << "Failed to read media properties in event handler";
                                             }
                                         })
                 .swap(mediaPropertiesChangedHandlers[i]);
@@ -310,7 +309,7 @@ void MprisControlPlugin::updatePlayerList()
                                                    addTimelineProperties(np, sender);
                                                    queuePacket(np);
                                                } catch (const winrt::hresult_error &) {
-                                                   qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to read timeline properties in event handler";
+                                                   sonicDebug() << "Failed to read timeline properties in event handler";
                                                }
                                            })
                 .swap(timelinePropertiesChangedHandlers[i]);
@@ -320,7 +319,7 @@ void MprisControlPlugin::updatePlayerList()
             });
         }
     } catch (winrt::hresult_error e) {
-        qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to update player list";
+        sonicDebug() << "Failed to update player list";
     }
 
     sendPlayerList();
@@ -352,7 +351,7 @@ void MprisControlPlugin::getThumbnail(const QString &playerName, const GlobalSys
             }
         }
     } catch (const winrt::hresult_error &ex) {
-        qWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Unable to get thumbnails: " << QString::fromWCharArray(ex.message().c_str());
+        sonicWarning() << "Unable to get thumbnails: " << QString::fromWCharArray(ex.message().c_str());
         return;
     }
 
@@ -370,7 +369,7 @@ void MprisControlPlugin::getThumbnail(const QString &playerName, const GlobalSys
 
 bool MprisControlPlugin::sendAlbumArt(const QString &playerName, const QSharedPointer<QBuffer> qdata, const QString artUrl)
 {
-    qWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Sending Album Art" << artUrl;
+    sonicWarning() << "Sending Album Art" << artUrl;
     NetworkPacket np(PACKET_TYPE_MPRIS);
     np.set(QStringLiteral("player"), playerName);
 
@@ -500,11 +499,11 @@ void MprisControlPlugin::receivePacket(const NetworkPacket &np)
             }
         }
         if (np.has(QStringLiteral("setVolume"))) {
-            qWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Setting volume is not supported";
+            sonicWarning() << "Setting volume is not supported";
         }
         if (np.has(QStringLiteral("Seek"))) {
             TimeSpan offset = std::chrono::microseconds(np.get<int>(QStringLiteral("Seek")));
-            qWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Seeking" << offset.count() << "ns to" << name;
+            sonicWarning() << "Seeking" << offset.count() << "ns to" << name;
             player.TryChangePlaybackPositionAsync((getPlayerPosition(player) + offset).count()).get();
         }
 
@@ -550,7 +549,7 @@ void MprisControlPlugin::receivePacket(const NetworkPacket &np)
             sendPacket(answer);
         }
     } catch (const winrt::hresult_error &e) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to handle packet for" << name << QString::fromWCharArray(e.message().c_str());
+        sonicWarning() << "Failed to handle packet for" << name << QString::fromWCharArray(e.message().c_str());
     }
 }
 

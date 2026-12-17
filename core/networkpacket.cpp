@@ -5,7 +5,8 @@
  */
 
 #include "networkpacket.h"
-#include "core_debug.h"
+
+#include <Sonic/Logging/Log>
 
 #include <QByteArray>
 #include <QDataStream>
@@ -54,7 +55,7 @@ QByteArray NetworkPacket::serialize() const
 
     QByteArray json = QJsonDocument(obj).toJson(QJsonDocument::Compact);
     if (json.isEmpty()) {
-        qCDebug(KDECONNECT_CORE) << "Serialization error:";
+        sonicDebug() << "Serialization error:";
     } else {
         json.append('\n');
     }
@@ -68,13 +69,13 @@ bool NetworkPacket::unserialize(const QByteArray &a, NetworkPacket *np)
     QJsonParseError parseError;
     QJsonDocument obj = QJsonDocument::fromJson(a, &parseError);
     if (obj.isNull()) {
-        qCDebug(KDECONNECT_CORE) << "Unserialization error:" << parseError.errorString();
+        sonicDebug() << "Unserialization error:" << parseError.errorString();
         return false;
     }
 
     np->m_type = obj[QStringLiteral("type")].toString();
     if (np->m_type.isEmpty()) {
-        qCDebug(KDECONNECT_CORE) << "Unserialization error: packet has no type";
+        sonicDebug() << "Unserialization error: packet has no type";
         return false;
     }
     np->m_body = obj[QStringLiteral("body")].toObject().toVariantMap();

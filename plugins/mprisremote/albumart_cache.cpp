@@ -8,7 +8,7 @@
 #include "filetransferjob.h"
 #include "kjob.h"
 #include "mprisremoteplugin.h"
-#include "plugin_mprisremote_debug.h"
+#include <Sonic/Logging/Log>
 
 // TODO: Not sure where to put such utils
 constexpr std::size_t operator""_MB(unsigned long long v)
@@ -27,7 +27,7 @@ AlbumArtCache::AlbumArtCache()
     } else {
         // clear the directory
         // TODO: Better thing to do would be to re-populate the m_cachedFiles
-        qDebug() << "Clearing existing entries" << m_cacheDir.entryList(QDir::Files).size();
+        sonicDebug() << "Clearing existing entries" << m_cacheDir.entryList(QDir::Files).size();
         for (auto &file : m_cacheDir.entryList(QDir::Files)) {
             m_cacheDir.remove(file);
         }
@@ -53,9 +53,9 @@ AlbumArtCache::IndexItem AlbumArtCache::getAlbumArt(const QString &remoteUrl, Mp
     IndexItem *item = instance()->m_cachedFiles.object(remoteUrl);
     if (item != nullptr) {
         if (item->fetchStatus == IndexItem::SUCCESS) {
-            qCDebug(KDECONNECT_PLUGIN_MPRISREMOTE) << "album art already present" << remoteUrl << "at" << item->file->localPath;
+            sonicDebug() << "album art already present" << remoteUrl << "at" << item->file->localPath;
             if (!item->file->localPath.isLocalFile()) {
-                qCWarning(KDECONNECT_PLUGIN_MPRISREMOTE) << "No file for cached art!" << item->file->localPath;
+                sonicWarning() << "No file for cached art!" << item->file->localPath;
                 return IndexItem{IndexItem::FAILED};
             }
         }
@@ -72,16 +72,16 @@ AlbumArtCache::IndexItem AlbumArtCache::getAlbumArt(const QString &remoteUrl, Mp
 void AlbumArtCache::handleAlbumArt(const NetworkPacket &np)
 {
     if (!np.hasPayload()) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISREMOTE) << "Empty album art! Ignoring.";
+        sonicWarning() << "Empty album art! Ignoring.";
         return;
     }
     if (np.payloadSize() > CACHE_SIZE) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISREMOTE) << "Art is too big! Ignoring.";
+        sonicWarning() << "Art is too big! Ignoring.";
         return;
     }
     auto remoteUrl = np.get<QString>(QStringLiteral("albumArtUrl"));
     if (remoteUrl.isEmpty()) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISREMOTE) << "No url with art";
+        sonicWarning() << "No url with art";
         return;
     }
     auto player = np.get<QString>(QStringLiteral("player"));
@@ -91,7 +91,7 @@ void AlbumArtCache::handleAlbumArt(const NetworkPacket &np)
         auto *entry = m_cachedFiles.object(remoteUrl);
         if (entry != nullptr) {
             if (entry->fetchStatus == IndexItem::SUCCESS) {
-                qCDebug(KDECONNECT_PLUGIN_MPRISREMOTE) << "Cache hit" << entry->file->localPath.fileName() << "for" << remoteUrl;
+                sonicDebug() << "Cache hit" << entry->file->localPath.fileName() << "for" << remoteUrl;
                 Q_EMIT albumArtFetched(player, remoteUrl, entry->file);
                 return;
             } else {
@@ -100,7 +100,7 @@ void AlbumArtCache::handleAlbumArt(const NetworkPacket &np)
         }
     }
     if (!np.hasPayload()) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISREMOTE) << "transferringAlbumArt was set but no payload was attached:" << player << remoteUrl;
+        sonicWarning() << "transferringAlbumArt was set but no payload was attached:" << player << remoteUrl;
         return;
     }
     // FIXME: better local file path
@@ -110,17 +110,17 @@ void AlbumArtCache::handleAlbumArt(const NetworkPacket &np)
     connect(job, &FileTransferJob::result, this, [this, job, remoteUrl, localUrl, player]() {
         if (job->error()) {
             // TODO: Handle error, retry?
-            qCWarning(KDECONNECT_PLUGIN_MPRISREMOTE) << "art transfer error" << remoteUrl << "to" << localUrl << job->errorString();
+            sonicWarning() << "art transfer error" << remoteUrl << "to" << localUrl << job->errorString();
             return;
         }
         auto fileSize = static_cast<qsizetype>(job->totalAmount(KJob::Unit::Bytes));
-        qCDebug(KDECONNECT_PLUGIN_MPRISREMOTE) << "Finished art transfer! from" << remoteUrl << "to" << localUrl << "size" << fileSize;
+        sonicDebug() << "Finished art transfer! from" << remoteUrl << "to" << localUrl << "size" << fileSize;
         auto *indexItem = new IndexItem{localUrl};
         auto localPath = indexItem->file;
         QWriteLocker locker{&instance()->m_cacheLock};
         m_cachedFiles.insert(remoteUrl, indexItem, fileSize);
         if (!QFile{localUrl.toLocalFile()}.exists()) {
-            qCWarning(KDECONNECT_PLUGIN_MPRISREMOTE) << "File doesn't exist" << localUrl;
+            sonicWarning() << "File doesn't exist" << localUrl;
             return;
         }
         Q_EMIT albumArtFetched(player, remoteUrl, localPath);

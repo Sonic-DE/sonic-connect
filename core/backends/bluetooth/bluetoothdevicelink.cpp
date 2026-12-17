@@ -11,8 +11,8 @@
 #include "bluetoothlinkprovider.h"
 #include "bluetoothuploadjob.h"
 #include "connectionmultiplexer.h"
-#include "core_debug.h"
 #include "multiplexchannel.h"
+#include <Sonic/Logging/Log>
 
 BluetoothDeviceLink::BluetoothDeviceLink(const DeviceInfo &deviceInfo,
                                          BluetoothLinkProvider *parent,
@@ -55,7 +55,7 @@ void BluetoothDeviceLink::dataReceived()
     while (mChannel->canReadLine()) {
         const QByteArray serializedPacket = mChannel->readLine();
 
-        // qCDebug(KDECONNECT_CORE) << "BluetoothDeviceLink dataReceived" << packet;
+        // sonicDebug() << "BluetoothDeviceLink dataReceived" << packet;
 
         NetworkPacket packet;
         bool success = NetworkPacket::unserialize(serializedPacket, &packet);

@@ -1,4 +1,4 @@
-kcoreaddons_add_plugin(kdeconnect_share SOURCES shareplugin.cpp INSTALL_NAMESPACE kdeconnect)
+kdeconnect_add_plugin(kdeconnect_share SOURCES shareplugin.cpp)
 target_link_libraries(kdeconnect_share
     kdeconnectcore
     Qt::DBus
@@ -7,7 +7,6 @@ target_link_libraries(kdeconnect_share
     KF6::GuiAddons
     KF6::KIOWidgets
     KF6::Service
-    Sonic::Logging
 )
 
 install(FILES "kdeconnect_share_config.qml" DESTINATION ${KDE_INSTALL_DATADIR}/kdeconnect)

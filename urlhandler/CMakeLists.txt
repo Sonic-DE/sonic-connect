@@ -21,6 +21,7 @@ target_link_libraries(kdeconnect-handler
     KF6::KIOFileWidgets
     KF6::KIOWidgets
     KF6::Crash
+    Sonic::Logging
 )
 
 set_target_properties(kdeconnect-handler PROPERTIES MACOSX_BUNDLE FALSE)

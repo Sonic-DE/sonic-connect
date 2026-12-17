@@ -5,7 +5,7 @@
  */
 
 #include "notification.h"
-#include "plugin_notifications_debug.h"
+#include <Sonic/Logging/Log>
 
 #include <KLocalizedString>
 #include <KNotification>
@@ -151,7 +151,7 @@ void Notification::createKNotification(const NetworkPacket &np)
     const QString dir = QDir::cleanPath(m_imagesDir.absolutePath());
     const QString filePath = QDir::cleanPath(m_imagesDir.absoluteFilePath(m_payloadHash));
     if (!filePath.startsWith(dir + QStringLiteral("/"))) {
-        qCWarning(KDECONNECT_PLUGIN_NOTIFICATIONS) << "Directory traversal detected";
+        sonicWarning() << "Directory traversal detected";
         m_iconPath.clear();
         show();
         return;
@@ -179,7 +179,7 @@ void Notification::loadIcon(const NetworkPacket &np)
         connect(fileTransferJob, &FileTransferJob::result, this, [this, fileTransferJob] {
             s_downloadsInProgress.remove(m_iconPath);
             if (fileTransferJob->error()) {
-                qCDebug(KDECONNECT_PLUGIN_NOTIFICATIONS) << "Error in FileTransferJob: " << fileTransferJob->errorString();
+                sonicDebug() << "Error in FileTransferJob: " << fileTransferJob->errorString();
             } else {
                 applyIcon();
             }

@@ -22,9 +22,13 @@
 #include <KLocalizedString>
 #include <KWindowSystem>
 
+#include <Sonic/Logging/Logging>
+
 #if defined(Q_OS_MAC)
 #include "macosforegroundapp.h"
 #endif
+
+SONIC_LOGGING_COMPONENT("org.sonicde.connect.app")
 
 static void raiseWindow(QWindow *window)
 {
@@ -38,6 +42,7 @@ static void raiseWindow(QWindow *window)
 
 int main(int argc, char *argv[])
 {
+    Sonic::Logging::install();
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("kdeconnect-app");
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("kdeconnect")));
@@ -123,7 +128,7 @@ int main(int argc, char *argv[])
     engine.loadFromModule("org.kde.kdeconnect.app", "Main");
 
     if (engine.rootObjects().isEmpty()) {
-        qWarning() << "Failed to load the app" << engine.hasError();
+        sonicWarning() << "Failed to load the app" << engine.hasError();
         return 1;
     }
     auto obj = qobject_cast<QWindow *>(engine.rootObjects().constFirst());

@@ -9,11 +9,10 @@
 
 #include <KLocalizedString>
 #include <QDBusReply>
-#include <QDebug>
 
-#include "plugin_telephony_debug.h"
 #include <KNotification>
 #include <KPluginFactory>
+#include <Sonic/Logging/Log>
 
 K_PLUGIN_CLASS_WITH_JSON(TelephonyPlugin, "kdeconnect_telephony.json")
 
@@ -43,7 +42,7 @@ void TelephonyPlugin::createNotification(const NetworkPacket &np)
 
     Q_EMIT callReceived(type, phoneNumber, contactName);
 
-    qCDebug(KDECONNECT_PLUGIN_TELEPHONY) << "Creating notification with type:" << type;
+    sonicDebug() << "Creating notification with type:" << type;
 
     if (!m_currentCallNotification) {
         m_currentCallNotification = new KNotification(type, KNotification::Persistent);

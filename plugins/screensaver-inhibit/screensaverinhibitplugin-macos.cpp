@@ -6,8 +6,8 @@
 
 #include "screensaverinhibitplugin-macos.h"
 
-#include "plugin_screensaver_inhibit_debug.h"
 #include <KPluginFactory>
+#include <Sonic/Logging/Log>
 
 K_PLUGIN_CLASS_WITH_JSON(ScreensaverInhibitPlugin, "kdeconnect_screensaver_inhibit.json")
 
@@ -21,7 +21,7 @@ ScreensaverInhibitPlugin::ScreensaverInhibitPlugin(QObject *parent, const QVaria
         m_caffeinateProcess->setArguments({QStringLiteral("-d")}); // Prevent the display from sleeping
         m_caffeinateProcess->start();
     } else {
-        qWarning(KDECONNECT_PLUGIN_SCREENSAVER_INHIBIT) << "Cannot find caffeinate on macOS install";
+        sonicWarning() << "Cannot find caffeinate on macOS install";
     }
 }
 

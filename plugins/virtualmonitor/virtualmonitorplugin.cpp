@@ -10,13 +10,13 @@
 #include <KLocalizedString>
 #include <KPluginFactory>
 
-#include "plugin_virtualmonitor_debug.h"
 #include <QDesktopServices>
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QProcess>
 #include <QScreen>
 #include <QStandardPaths>
+#include <Sonic/Logging/Log>
 
 #if defined(Q_OS_WIN)
 #include <QSettings>
@@ -95,8 +95,8 @@ void VirtualMonitorPlugin::connected()
     // We test again, since the user may have installed the necessary packages in the meantime
     m_capabilitiesLocal.rdpClient = checkRdpClient();
     m_capabilitiesLocal.virtualMonitor = !QStandardPaths::findExecutable(QS("krdpserver")).isEmpty();
-    qCDebug(KDECONNECT_PLUGIN_VIRTUALMONITOR) << "Local device supports RDP: " << m_capabilitiesLocal.rdpClient;
-    qCDebug(KDECONNECT_PLUGIN_VIRTUALMONITOR) << "Local device supports Virtual Monitor:" << m_capabilitiesLocal.virtualMonitor;
+    sonicDebug() << "Local device supports RDP: " << m_capabilitiesLocal.rdpClient;
+    sonicDebug() << "Local device supports Virtual Monitor:" << m_capabilitiesLocal.virtualMonitor;
 
     auto screen = QGuiApplication::primaryScreen();
     // QScreen size() is in logical pixels.
@@ -120,14 +120,14 @@ void VirtualMonitorPlugin::receivePacket(const NetworkPacket &received)
     if (received.type() == PACKET_TYPE_VIRTUALMONITOR_REQUEST) {
         // At least a password is necessary, we have defaults for all other parameters
         if (!received.has(QS("password"))) {
-            qCWarning(KDECONNECT_PLUGIN_VIRTUALMONITOR) << "Request invalid, missing password";
+            sonicWarning() << "Request invalid, missing password";
             return;
         }
 
         // Try to get the IP address of the paired device
         QHostAddress addr = device()->getLocalIpAddress();
         if (addr == QHostAddress::Null) {
-            qCWarning(KDECONNECT_PLUGIN_VIRTUALMONITOR) << "Device doesn't have a LanDeviceLink, unable to get IP address";
+            sonicWarning() << "Device doesn't have a LanDeviceLink, unable to get IP address";
             return;
         }
 
@@ -138,10 +138,10 @@ void VirtualMonitorPlugin::receivePacket(const NetworkPacket &received)
         url.setPort(received.get<int>(QS("port"), DEFAULT_PORT));
         url.setHost(addr.toString());
 
-        qCDebug(KDECONNECT_PLUGIN_VIRTUALMONITOR) << "Received request, try connecting to" << url.toDisplayString();
+        sonicDebug() << "Received request, try connecting to" << url.toDisplayString();
 
         if (!QDesktopServices::openUrl(url)) {
-            qCWarning(KDECONNECT_PLUGIN_VIRTUALMONITOR) << "Failed to open" << url.toDisplayString();
+            sonicWarning() << "Failed to open" << url.toDisplayString();
             NetworkPacket np(PACKET_TYPE_VIRTUALMONITOR, {{QS("failed"), 0}});
             sendPacket(np);
         }
@@ -157,8 +157,8 @@ void VirtualMonitorPlugin::receivePacket(const NetworkPacket &received)
         // Get device's capabilities
         m_capabilitiesRemote.rdpClient = received.get<bool>(QS("supports_rdp"), false);
         m_capabilitiesRemote.virtualMonitor = received.get<bool>(QS("supports_virt_mon"), false);
-        qCDebug(KDECONNECT_PLUGIN_VIRTUALMONITOR) << "Remote device supports RDP:" << m_capabilitiesRemote.rdpClient;
-        qCDebug(KDECONNECT_PLUGIN_VIRTUALMONITOR) << "Remote device supports Virtual Monitor:" << m_capabilitiesRemote.virtualMonitor << m_remoteResolution;
+        sonicDebug() << "Remote device supports RDP:" << m_capabilitiesRemote.rdpClient;
+        sonicDebug() << "Remote device supports Virtual Monitor:" << m_capabilitiesRemote.virtualMonitor << m_remoteResolution;
     }
 }
 
@@ -190,17 +190,17 @@ bool VirtualMonitorPlugin::requestVirtualMonitor()
         addError(i18n("Cannot start a request without a resolution"));
     }
     if (!m_lastError.isEmpty()) {
-        qCWarning(KDECONNECT_PLUGIN_VIRTUALMONITOR) << "Cannot request virtual display" << device()->name() << m_lastError;
+        sonicWarning() << "Cannot request virtual display" << device()->name() << m_lastError;
         return false;
     }
 
     bool ret = false;
-    qCDebug(KDECONNECT_PLUGIN_VIRTUALMONITOR) << "Requesting display" << m_capabilitiesRemote.rdpClient;
+    sonicDebug() << "Requesting display" << m_capabilitiesRemote.rdpClient;
     if (m_capabilitiesRemote.rdpClient && m_capabilitiesLocal.virtualMonitor) {
         ret = requestRdp();
     }
 
-    qCDebug(KDECONNECT_PLUGIN_VIRTUALMONITOR) << "Requested virtual display " << ret << m_lastError;
+    sonicDebug() << "Requested virtual display " << ret << m_lastError;
     return ret;
 }
 
@@ -229,7 +229,7 @@ bool VirtualMonitorPlugin::requestRdp()
     }
     process->setArguments(args);
     connect(process, &QProcess::finished, this, [this, process](int exitCode, QProcess::ExitStatus exitStatus) {
-        qCWarning(KDECONNECT_PLUGIN_VIRTUALMONITOR) << "krdp virtual display finished with" << device()->name() << process->readAllStandardError();
+        sonicWarning() << "krdp virtual display finished with" << device()->name() << process->readAllStandardError();
         if (m_retries < 5 && (exitCode == 1 || exitStatus == QProcess::CrashExit)) {
             m_retries++;
             requestRdp();
@@ -246,7 +246,7 @@ bool VirtualMonitorPlugin::requestRdp()
     m_process->start();
 
     if (!m_process->waitForStarted()) {
-        qCWarning(KDECONNECT_PLUGIN_VIRTUALMONITOR) << "Failed to start krfb-virtualmonitor" << m_process->error() << m_process->errorString();
+        sonicWarning() << "Failed to start krfb-virtualmonitor" << m_process->error() << m_process->errorString();
         m_lastError = m_process->errorString();
         return false;
     }

@@ -29,7 +29,11 @@
 #include <QQuickStyle>
 #include <QWindow>
 
+#include <Sonic/Logging/Logging>
+
 #include "smshelper.h"
+
+SONIC_LOGGING_COMPONENT("org.sonicde.connect.sms.app")
 
 class AppData : public QObject
 {
@@ -76,6 +80,7 @@ private:
 
 int main(int argc, char *argv[])
 {
+    Sonic::Logging::install();
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("kdeconnect-sms");
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("kdeconnect")));

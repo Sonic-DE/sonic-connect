@@ -8,7 +8,6 @@
 
 #include <QDBusConnection>
 #include <QDBusMessage>
-#include <QDebug>
 #include <QDir>
 #include <QSettings>
 

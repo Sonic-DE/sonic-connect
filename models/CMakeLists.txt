@@ -19,12 +19,6 @@ qt_extract_metatypes(kdeconnectmodels)
 
 target_sources(kdeconnectmodels PRIVATE ${models_SRC})
 
-ecm_qt_declare_logging_category(kdeconnectmodels
-    HEADER models_debug.h
-    IDENTIFIER KDECONNECT_MODELS CATEGORY_NAME kdeconnect.models
-    EXPORT kdeconnect-kde DESCRIPTION "kdeconnect (models)")
-
-
 set_target_properties(kdeconnectmodels PROPERTIES
     VERSION ${KDECONNECT_VERSION}
     SOVERSION ${KDECONNECT_VERSION_MAJOR}
@@ -42,4 +36,5 @@ LINK_PRIVATE
     kdeconnectcore
     kdeconnectdbusinterfaces
     KF6::CoreAddons
+    Sonic::Logging
 )

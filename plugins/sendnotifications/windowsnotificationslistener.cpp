@@ -14,7 +14,6 @@
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Storage.Streams.h>
 
-#include "plugin_sendnotifications_debug.h"
 
 using namespace winrt;
 using namespace Windows::ApplicationModel;

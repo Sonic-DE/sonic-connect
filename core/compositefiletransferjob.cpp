@@ -7,7 +7,7 @@
 #include "compositefiletransferjob.h"
 #include "filetransferjob.h"
 #include <KLocalizedString>
-#include <core_debug.h>
+#include <Sonic/Logging/Log>
 #include <daemon.h>
 #include <device.h>
 
@@ -72,7 +72,7 @@ bool CompositeFileTransferJob::addSubjob(KJob *job)
 
         return KCompositeJob::addSubjob(job);
     } else {
-        qCDebug(KDECONNECT_CORE) << "CompositeFileTransferJob::addSubjob() - you can only add FileTransferJob's, ignoring";
+        sonicDebug() << "CompositeFileTransferJob::addSubjob() - you can only add FileTransferJob's, ignoring";
         return false;
     }
 }

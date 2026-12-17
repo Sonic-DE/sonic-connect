@@ -19,9 +19,9 @@
 #include "dbushelpers.h"
 #include "dbusinterfaces/dbusinterfaces.h"
 #include "models/conversationmessage.h"
-#include "sms_conversations_list_debug.h"
 #include "smshelper.h"
 #include "thumbnailsprovider.h"
+#include <Sonic/Logging/Log>
 
 #define INVALID_THREAD_ID -1
 #define INVALID_DATE -1
@@ -30,7 +30,7 @@ ConversationListModel::ConversationListModel(QObject *parent)
     : QStandardItemModel(parent)
     , m_conversationsInterface(nullptr)
 {
-    // qCDebug(KDECONNECT_SMS_CONVERSATIONS_LIST_MODEL) << "Constructing" << this;
+    // sonicDebug() << "Constructing" << this;
     auto roles = roleNames();
     roles.insert(Qt::DisplayRole, "displayNames");
     roles.insert(FromMeRole, "fromMe");
@@ -59,7 +59,7 @@ void ConversationListModel::setDeviceId(const QString &deviceId)
         return;
     }
 
-    qCDebug(KDECONNECT_SMS_CONVERSATIONS_LIST_MODEL) << "setDeviceId" << deviceId << "of" << this;
+    sonicDebug() << "setDeviceId" << deviceId << "of" << this;
 
     if (m_conversationsInterface) {
         disconnect(m_conversationsInterface, &DeviceConversationsDbusInterface::conversationCreated, this, &ConversationListModel::handleCreatedConversation);
@@ -78,8 +78,8 @@ void ConversationListModel::setDeviceId(const QString &deviceId)
     m_thumbnailsProvider = ThumbnailsProvider::getInContextForObject(this);
     if (!m_thumbnailsProvider) {
         // This is very unlikely to fail, so if it does, we ought to log a scary error!
-        qCritical("Failed to load thumbnails provider, something didn't get initialised properly!");
-        qCritical("Thumbnails will not be shown.");
+        sonicCritical() << "Failed to load thumbnails provider, something didn't get initialised properly!";
+        sonicCritical() << "Thumbnails will not be shown.";
     }
 
     m_deviceId = deviceId;
@@ -95,7 +95,7 @@ void ConversationListModel::setDeviceId(const QString &deviceId)
 void ConversationListModel::refresh()
 {
     if (m_deviceId.isEmpty()) {
-        qWarning() << "refreshing null device";
+        sonicWarning() << "refreshing null device";
         return;
     }
 
@@ -106,7 +106,7 @@ void ConversationListModel::refresh()
 void ConversationListModel::prepareConversationsList()
 {
     if (!m_conversationsInterface->isValid()) {
-        qCWarning(KDECONNECT_SMS_CONVERSATIONS_LIST_MODEL) << "Tried to prepareConversationsList with an invalid interface!";
+        sonicWarning() << "Tried to prepareConversationsList with an invalid interface!";
         return;
     }
     const QDBusPendingReply<QVariantList> validThreadIDsReply = m_conversationsInterface->activeConversations();
@@ -140,7 +140,7 @@ void ConversationListModel::handleConversationUpdated(const QDBusVariant &msg)
 
 void ConversationListModel::printDBusError(const QDBusError &error)
 {
-    qCWarning(KDECONNECT_SMS_CONVERSATIONS_LIST_MODEL) << error;
+    sonicWarning() << error;
 }
 
 QStandardItem *ConversationListModel::conversationForThreadId(qint32 threadId)
@@ -177,7 +177,7 @@ void ConversationListModel::createRowFromMessage(const ConversationMessage &mess
     /** The address of everyone involved in this conversation, which we should not display (check if they are known contacts first) */
     const QList<ConversationAddress> rawAddresses = message.addresses();
     if (rawAddresses.isEmpty()) {
-        qWarning() << "no addresses!" << message.body();
+        sonicWarning() << "no addresses for message" << message.uID() << "in conversation" << message.threadID();
         return;
     }
 

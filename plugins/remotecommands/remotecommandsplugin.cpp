@@ -11,7 +11,6 @@
 #include <core/device.h>
 #include <core/networkpacket.h>
 
-#include "plugin_remotecommands_debug.h"
 
 #define PACKET_TYPE_RUNCOMMAND_REQUEST QLatin1String("kdeconnect.runcommand.request")
 

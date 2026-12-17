@@ -15,6 +15,7 @@ set(kdeconnect_libraries
     KF6::People
     Qt::Qml
     Qt::Test
+    Sonic::Logging
 )
 
 ecm_add_test(notificationstest.cpp LINK_LIBRARIES ${kdeconnect_libraries})

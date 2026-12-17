@@ -12,7 +12,6 @@
 #include <QQmlContext>
 #include <QQmlEngine>
 
-#include <QDebug>
 
 void AbstractPointerLocker::setWindow(QWindow *window)
 {

@@ -8,7 +8,6 @@
 
 #include <KLocalizedString>
 #include <QApplication>
-#include <QDebug>
 #include <QFile>
 #include <QIcon>
 #include <QMessageBox>

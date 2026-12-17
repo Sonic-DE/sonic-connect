@@ -18,6 +18,8 @@
 #include "testdaemon.h"
 #include <backends/pairinghandler.h>
 
+SONIC_LOGGING_COMPONENT("org.sonicde.connect.pluginload.test")
+
 class PluginLoadTest : public QObject
 {
     Q_OBJECT

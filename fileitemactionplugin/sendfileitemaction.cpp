@@ -23,8 +23,6 @@
 
 #include <dbushelper.h>
 
-#include "kdeconnect_fileitemaction_debug.h"
-
 K_PLUGIN_CLASS_WITH_JSON(SendFileItemAction, "kdeconnectsendfile.json")
 
 SendFileItemAction::SendFileItemAction(QObject *parent, const QVariantList &)

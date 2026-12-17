@@ -27,6 +27,8 @@
 #include <KLocalizedString>
 #include <KUrlRequester>
 
+#include <Sonic/Logging/Logging>
+
 #include <dbushelper.h>
 
 #include "dbusinterfaces/dbushelpers.h"
@@ -34,6 +36,8 @@
 #include "models/devicesmodel.h"
 #include "models/devicespluginfilterproxymodel.h"
 #include "ui_dialog.h"
+
+SONIC_LOGGING_COMPONENT("org.sonicde.connect.handler")
 
 enum class HandlerMode {
     UserInput,
@@ -47,6 +51,7 @@ enum class HandlerMode {
 
 int main(int argc, char **argv)
 {
+    Sonic::Logging::install();
     QApplication app(argc, argv);
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("kdeconnect")));
     const QString description = i18n("KDE Connect URL handler");

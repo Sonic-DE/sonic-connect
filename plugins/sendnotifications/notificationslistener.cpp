@@ -14,7 +14,7 @@
 #include <KConfigGroup>
 
 #include "notifyingapplication.h"
-#include "plugin_sendnotifications_debug.h"
+#include <Sonic/Logging/Log>
 #include <core/kdeconnectplugin.h>
 #include <core/kdeconnectpluginconfig.h>
 
@@ -29,7 +29,7 @@ NotificationsListener::NotificationsListener(KdeConnectPlugin *aPlugin)
 
 NotificationsListener::~NotificationsListener()
 {
-    qCDebug(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "Destroying NotificationsListener";
+    sonicDebug() << "Destroying NotificationsListener";
 }
 
 void NotificationsListener::loadApplications()
@@ -41,7 +41,7 @@ void NotificationsListener::loadApplications()
         if (!m_applications.contains(app.name))
             m_applications.insert(app.name, app);
     }
-    // qCDebug(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "Loaded" << m_applications.size() << " applications";
+    // sonicDebug() << "Loaded" << m_applications.size() << " applications";
 }
 
 bool NotificationsListener::checkApplicationName(const QString &appName, const QString iconName)
@@ -80,7 +80,7 @@ QSharedPointer<QIODevice> NotificationsListener::iconFromQImage(const QImage &im
 {
     QSharedPointer<QBuffer> buffer = QSharedPointer<QBuffer>(new QBuffer);
     if (!buffer->open(QIODevice::WriteOnly) && !image.save(buffer.data(), "PNG")) {
-        qCWarning(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "Could not initialize image buffer";
+        sonicWarning() << "Could not initialize image buffer";
         return QSharedPointer<QIODevice>();
     }
 

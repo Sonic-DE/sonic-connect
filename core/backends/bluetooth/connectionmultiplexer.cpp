@@ -6,7 +6,6 @@
 
 #include "connectionmultiplexer.h"
 
-#include "core_debug.h"
 #include "multiplexchannel.h"
 #include "multiplexchannelstate.h"
 #include <QBluetoothSocket>

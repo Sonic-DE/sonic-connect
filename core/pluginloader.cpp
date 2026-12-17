@@ -12,10 +12,10 @@
 #include <QStaticPlugin>
 #include <QVector>
 
-#include "core_debug.h"
 #include "device.h"
 #include "kdeconnectconfig.h"
 #include "kdeconnectplugin.h"
+#include <Sonic/Logging/Log>
 
 PluginLoader *PluginLoader::instance()
 {
@@ -50,7 +50,7 @@ KdeConnectPlugin *PluginLoader::instantiatePluginForDevice(const QString &plugin
 {
     const KPluginMetaData data = plugins.value(pluginName);
     if (!data.isValid()) {
-        qCDebug(KDECONNECT_CORE) << "Plugin unknown" << pluginName;
+        sonicDebug() << "Plugin unknown" << pluginName;
         return nullptr;
     }
 
@@ -58,10 +58,10 @@ KdeConnectPlugin *PluginLoader::instantiatePluginForDevice(const QString &plugin
     const QVariantList args{QVariant::fromValue<Device *>(device), pluginName, outgoingInterfaces, data.iconName()};
 
     if (auto result = KPluginFactory::instantiatePlugin<KdeConnectPlugin>(data, device, args)) {
-        qCDebug(KDECONNECT_CORE) << "Loaded plugin:" << data.pluginId();
+        sonicDebug() << "Loaded plugin:" << data.pluginId();
         return result.plugin;
     } else {
-        qCDebug(KDECONNECT_CORE) << "Error loading plugin" << result.errorText;
+        sonicDebug() << "Error loading plugin" << result.errorText;
         return nullptr;
     }
 }
@@ -107,7 +107,7 @@ QSet<QString> PluginLoader::pluginsForCapabilities(const QSet<QString> &incoming
                                           || incoming.intersects(QSet(pluginOutgoingCapabilities.begin(), pluginOutgoingCapabilities.end())));
 
             if (!capabilitiesIntersect) {
-                qCDebug(KDECONNECT_CORE) << "Not loading plugin" << service.pluginId() << "because device doesn't support it";
+                sonicDebug() << "Not loading plugin" << service.pluginId() << "because device doesn't support it";
                 continue;
             }
         }

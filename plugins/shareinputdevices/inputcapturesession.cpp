@@ -5,7 +5,7 @@
  */
 
 #include "inputcapturesession.h"
-#include "plugin_shareinputdevices_debug.h"
+#include <Sonic/Logging/Log>
 
 #include "generated/systeminterfaces/inputcapture.h"
 #include "generated/systeminterfaces/request.h"
@@ -59,7 +59,7 @@ public:
         }
         close(keymapFd);
         if (!m_xkbkeymap) {
-            qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Failed to create keymap";
+            sonicWarning() << "Failed to create keymap";
             m_xkbkeymap.reset(xkb_keymap_new_from_names(m_xkbcontext.get(), nullptr, XKB_KEYMAP_COMPILE_NO_FLAGS));
         }
         m_xkbstate.reset(xkb_state_new(m_xkbkeymap.get()));
@@ -107,7 +107,7 @@ InputCaptureSession::InputCaptureSession(QObject *parent)
     connect(new QDBusPendingCallWatcher(call, this), &QDBusPendingCallWatcher::finished, request, [request](QDBusPendingCallWatcher *watcher) {
         watcher->deleteLater();
         if (watcher->isError()) {
-            qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Error creating input capture session" << watcher->error();
+            sonicWarning() << "Error creating input capture session" << watcher->error();
             request->deleteLater();
         }
     });
@@ -126,7 +126,7 @@ InputCaptureSession::~InputCaptureSession()
 void InputCaptureSession::sessionCreated(uint response, const QVariantMap &results)
 {
     if (response != 0) {
-        qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Couldn't create input capture session";
+        sonicWarning() << "Couldn't create input capture session";
         return;
     }
     m_session = std::make_unique<OrgFreedesktopPortalSessionInterface>(portalName(),
@@ -139,10 +139,10 @@ void InputCaptureSession::sessionCreated(uint response, const QVariantMap &resul
         watcher->deleteLater();
         QDBusReply<QDBusUnixFileDescriptor> reply = *watcher;
         if (!reply.isValid()) {
-            qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Error getting eis fd" << watcher->error();
+            sonicWarning() << "Error getting eis fd" << watcher->error();
             return;
         }
-        qCDebug(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Received ei fd" << reply.value().fileDescriptor();
+        sonicDebug() << "Received ei fd" << reply.value().fileDescriptor();
         setupEi(reply.value().takeFileDescriptor());
     });
     getZones();
@@ -158,7 +158,7 @@ void InputCaptureSession::getZones()
     connect(new QDBusPendingCallWatcher(call, this), &QDBusPendingCallWatcher::finished, request, [request](QDBusPendingCallWatcher *watcher) {
         watcher->deleteLater();
         if (watcher->isError()) {
-            qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Error getting zones" << watcher->error();
+            sonicWarning() << "Error getting zones" << watcher->error();
             request->deleteLater();
         }
     });
@@ -167,7 +167,7 @@ void InputCaptureSession::getZones()
 void InputCaptureSession::zonesReceived(uint response, const QVariantMap &results)
 {
     if (response != 0) {
-        qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Couldn't create input capture session";
+        sonicWarning() << "Couldn't create input capture session";
         return;
     }
     m_currentZoneSet = results[u"zone_set"_s].toUInt();
@@ -232,7 +232,7 @@ void InputCaptureSession::setUpBarrier()
     connect(new QDBusPendingCallWatcher(call, this), &QDBusPendingCallWatcher::finished, request, [request](QDBusPendingCallWatcher *watcher) {
         watcher->deleteLater();
         if (watcher->isError()) {
-            qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Error setting barriers" << watcher->error();
+            sonicWarning() << "Error setting barriers" << watcher->error();
             request->deleteLater();
         }
     });
@@ -241,12 +241,12 @@ void InputCaptureSession::setUpBarrier()
 void InputCaptureSession::barriersSet(uint response, const QVariantMap &results)
 {
     if (response != 0) {
-        qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Couldn't set barriers";
+        sonicWarning() << "Couldn't set barriers";
         return;
     }
     auto failedBarriers = qdbus_cast<QList<uint>>(results[u"failed_barriers"_s].value<QDBusArgument>());
     if (!failedBarriers.empty()) {
-        qCDebug(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Failed barriers" << failedBarriers;
+        sonicDebug() << "Failed barriers" << failedBarriers;
     }
     enable();
 }
@@ -257,7 +257,7 @@ void InputCaptureSession::enable()
     connect(new QDBusPendingCallWatcher(call, this), &QDBusPendingCallWatcher::finished, this, [](QDBusPendingCallWatcher *watcher) {
         watcher->deleteLater();
         if (watcher->isError()) {
-            qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Failed enabling input capture session" << watcher->error();
+            sonicWarning() << "Failed enabling input capture session" << watcher->error();
         }
     });
 }
@@ -274,13 +274,13 @@ void InputCaptureSession::setBarrierEdge(Qt::Edge edge)
 
 void InputCaptureSession::release(const QPointF &position)
 {
-    qDebug() << "releasing with" << position;
+    sonicDebug() << "releasing with" << position;
     m_inputCapturePortal->Release(QDBusObjectPath(m_session->path()), {{u"cursor_position"_s, position}});
 }
 
 void InputCaptureSession::sessionClosed()
 {
-    qCCritical(KDECONNECT_PLUGIN_SHAREINPUTDEVICES()) << "input capture session was closed";
+    sonicCritical() << "input capture session was closed";
     m_session.reset();
     m_eiNotifier.reset();
 }
@@ -367,10 +367,10 @@ void InputCaptureSession::handleEiEvent(ei_event *event)
 
     switch (type) {
     case EI_EVENT_CONNECT:
-        qCDebug(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Connected to ei";
+        sonicDebug() << "Connected to ei";
         break;
     case EI_EVENT_DISCONNECT:
-        qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Disconnected from ei";
+        sonicWarning() << "Disconnected from ei";
         break;
     case EI_EVENT_SEAT_ADDED: {
         auto seat = ei_event_get_seat(event);
@@ -443,7 +443,7 @@ void InputCaptureSession::handleEiEvent(ei_event *event)
     case EI_EVENT_TOUCH_UP:
     case EI_EVENT_DEVICE_PAUSED:
     case EI_EVENT_DEVICE_RESUMED:
-        qCDebug(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Unexpected event of type" << ei_event_get_type(event);
+        sonicDebug() << "Unexpected event of type" << ei_event_get_type(event);
         break;
     default:
         // Nothing to do: EI_EVENT_SYNC is answered by the unref below, and newer libei versions add types.

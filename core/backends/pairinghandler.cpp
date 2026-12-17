@@ -6,8 +6,8 @@
 
 #include "pairinghandler.h"
 
-#include "core_debug.h"
 #include "kdeconnectconfig.h"
+#include <Sonic/Logging/Log>
 
 #include <QSsl>
 
@@ -35,12 +35,12 @@ void PairingHandler::packetReceived(const NetworkPacket &np)
             pairingDone();
             break;
         case PairState::RequestedByPeer:
-            qCDebug(KDECONNECT_CORE) << "Ignoring second pairing request before the first one timed out";
+            sonicDebug() << "Ignoring second pairing request before the first one timed out";
             break;
         case PairState::Paired:
         case PairState::NotPaired:
             if (m_pairState == PairState::Paired) {
-                qWarning() << "Received pairing request from a device we already trusted.";
+                sonicWarning() << "Received pairing request from a device we already trusted.";
                 // It would be nice to auto-accept the pairing request here, but since the pairing accept and pairing request
                 // messages are identical, this could create an infinite loop if both devices are "accepting" each other pairs.
                 // Instead, unpair and handle as if "NotPaired". TODO: No longer true in protocol version 8, we can now distinguish the two.
@@ -69,10 +69,10 @@ void PairingHandler::packetReceived(const NetworkPacket &np)
             break;
         }
     } else { // wantsPair == false
-        qCDebug(KDECONNECT_CORE) << "Unpair request received";
+        sonicDebug() << "Unpair request received";
         switch (m_pairState) {
         case PairState::NotPaired:
-            qCDebug(KDECONNECT_CORE) << "Ignoring unpair request for already unpaired device";
+            sonicDebug() << "Ignoring unpair request for already unpaired device";
             break;
         case PairState::Requested: // We started pairing and got rejected
         case PairState::RequestedByPeer: // They stared pairing, then cancelled
@@ -92,12 +92,12 @@ bool PairingHandler::requestPairing()
     m_pairingTimeout.stop();
 
     if (m_pairState == PairState::Paired) {
-        qWarning() << m_device->name() << ": requestPairing was called on an already paired device.";
+        sonicWarning() << m_device->name() << ": requestPairing was called on an already paired device.";
         Q_EMIT pairingFailed(i18n("%1: Already paired", m_device->name()));
         return false;
     }
     if (m_pairState == PairState::RequestedByPeer) {
-        qWarning() << m_device->name() << ": Pairing already started by the other end, accepting their request.";
+        sonicWarning() << m_device->name() << ": Pairing already started by the other end, accepting their request.";
         return acceptPairing();
     }
 
@@ -119,7 +119,7 @@ bool PairingHandler::requestPairing()
     const bool success = m_device->sendPacket(np);
     if (!success) {
         m_pairingTimeout.stop();
-        qWarning() << m_device->name() << ": Failed to send pair request packet.";
+        sonicWarning() << m_device->name() << ": Failed to send pair request packet.";
         m_pairState = PairState::NotPaired;
         Q_EMIT pairingFailed(i18n("%1: Device not reachable", m_device->name()));
     }
@@ -134,7 +134,7 @@ bool PairingHandler::acceptPairing()
     if (success) {
         pairingDone();
     } else {
-        qWarning() << "Failed to send packet accepting pairing";
+        sonicWarning() << "Failed to send packet accepting pairing";
         m_pairState = PairState::NotPaired;
         Q_EMIT pairingFailed(i18n("Device not reachable"));
     }
@@ -168,7 +168,7 @@ void PairingHandler::pairingTimeout()
 
 void PairingHandler::pairingDone()
 {
-    qCDebug(KDECONNECT_CORE) << "Pairing done";
+    sonicDebug() << "Pairing done";
     m_pairState = PairState::Paired;
     Q_EMIT pairingSuccessful();
 }

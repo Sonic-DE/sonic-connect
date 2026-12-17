@@ -16,9 +16,9 @@
 #include <QStandardPaths>
 #endif
 
-#include <QDebug>
 #include <QFileInfo>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 
 QString FindThisDeviceHelper::defaultSound()
 {
@@ -27,7 +27,7 @@ QString FindThisDeviceHelper::defaultSound()
 #ifdef Q_OS_WIN
     wchar_t infoBuf[INFO_BUFFER_SIZE];
     if (!GetWindowsDirectory(infoBuf, INFO_BUFFER_SIZE)) {
-        qWarning() << "Error with getting the Windows Directory.";
+        sonicWarning() << "Error with getting the Windows Directory.";
     } else {
         dirPath = QString::fromStdWString(infoBuf) + QStringLiteral("/media");
         if (!dirPath.isEmpty()) {
@@ -45,7 +45,7 @@ QString FindThisDeviceHelper::defaultSound()
     }
 #endif
     if (soundURL.isEmpty()) {
-        qWarning() << "Could not find default ring tone.";
+        sonicWarning() << "Could not find default ring tone.";
     }
     return soundURL.toLocalFile();
 }

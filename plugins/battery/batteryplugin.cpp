@@ -17,7 +17,7 @@
 
 #include <core/daemon.h>
 
-#include "plugin_battery_debug.h"
+#include <Sonic/Logging/Log>
 
 K_PLUGIN_CLASS_WITH_JSON(BatteryPlugin, "kdeconnect_battery.json")
 
@@ -30,9 +30,9 @@ BatteryPlugin::BatteryPlugin(QObject *parent, const QVariantList &args)
     QList<Solid::Device> batteries = Solid::Device::listFromQuery(Solid::Predicate(batteryDevice, QStringLiteral("type"), primary));
 
     if (batteries.isEmpty()) {
-        qCWarning(KDECONNECT_PLUGIN_BATTERY) << "No Primary Battery detected on this system. This may be a bug.";
+        sonicWarning() << "No Primary Battery detected on this system. This may be a bug.";
         QList<Solid::Device> allBatteries = Solid::Device::listFromType(batteryDevice);
-        qCWarning(KDECONNECT_PLUGIN_BATTERY) << "Total quantity of batteries found: " << allBatteries.size();
+        sonicWarning() << "Total quantity of batteries found: " << allBatteries.size();
         return;
     }
 
@@ -108,7 +108,7 @@ void BatteryPlugin::slotChargeChanged()
     }
 
     if (batteryQuantity == 0) {
-        qCWarning(KDECONNECT_PLUGIN_BATTERY) << "Primary Battery seems to have been removed. Suspending packets until it is reconnected.";
+        sonicWarning() << "Primary Battery seems to have been removed. Suspending packets until it is reconnected.";
         return;
     }
 

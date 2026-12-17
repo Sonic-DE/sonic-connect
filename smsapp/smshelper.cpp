@@ -18,7 +18,7 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QString>
-#include <QtDebug>
+#include <Sonic/Logging/Log>
 
 #include <KPeople/PersonData>
 #include <KPeople/PersonsModel>
@@ -207,7 +207,7 @@ QSharedPointer<KPeople::PersonData> SmsHelper::lookupPersonByAddress(const QStri
             bool matchingPhoneNumber = SmsHelper::isPhoneNumberMatchCanonicalized(canonicalAddress, phoneNumber);
 
             if (matchingPhoneNumber) {
-                // qCDebug(KDECONNECT_SMS_CONVERSATIONS_LIST_MODEL) << "Matched" << address << "to" << person->name();
+                // sonicDebug() << "Matched" << address << "to" << person->name();
                 return person;
             }
         }
@@ -227,7 +227,7 @@ QIcon SmsHelper::combineIcons(const QList<QPixmap> &icons)
     auto constexpr ROUNDED_MASK_RADIUS = ROUNDED_MASK_SIZE / 5;
 
     if (icons.size() == 0) {
-        qWarning() << "SmsHelper::combineIcons tried to combine icons but no icon was provided. This should never happen!";
+        sonicWarning() << "SmsHelper::combineIcons tried to combine icons but no icon was provided. This should never happen!";
         return QIcon();
     }
 

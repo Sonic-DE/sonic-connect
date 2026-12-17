@@ -11,11 +11,11 @@
 #include <KLocalizedString>
 
 #include "backends/linkprovider.h"
-#include "core_debug.h"
 #include "daemon.h"
 #include "kdeconnectconfig.h"
 #include "lanlinkprovider.h"
 #include "plugins/share/shareplugin.h"
+#include <Sonic/Logging/Log>
 
 // This is a huge size for a single packet, but I'm being conservative given there wasn't a limit before and I don't want to break things
 static const int MAX_PACKET_SIZE = 32 * 1024 * 1024;
@@ -58,7 +58,7 @@ QHostAddress LanDeviceLink::hostAddress() const
         bool success;
         QHostAddress convertedAddr = QHostAddress(addr.toIPv4Address(&success));
         if (success) {
-            qCDebug(KDECONNECT_CORE) << "Converting IPv6" << addr << "to IPv4" << convertedAddr;
+            sonicDebug() << "Converting IPv6" << addr << "to IPv4" << convertedAddr;
             addr = convertedAddr;
         }
     }
@@ -77,7 +77,7 @@ bool LanDeviceLink::sendPacket(NetworkPacket &np)
         // below instead of being mistaken for another new file and re-enqueued.
         Device *device = Daemon::instance()->getDevice(deviceId());
         if (device == nullptr) {
-            qCWarning(KDECONNECT_CORE) << "Device disconnected" << deviceId();
+            sonicWarning() << "Device disconnected" << deviceId();
             return false;
         }
 
@@ -95,7 +95,7 @@ bool LanDeviceLink::sendPacket(NetworkPacket &np)
     } else if (np.payload() && np.hasPayload()) { // Infinite stream
         Device *device = Daemon::instance()->getDevice(deviceId());
         if (device == nullptr) {
-            qCWarning(KDECONNECT_CORE) << "Device disconnected" << deviceId();
+            sonicWarning() << "Device disconnected" << deviceId();
             return false;
         }
 
@@ -117,7 +117,7 @@ bool LanDeviceLink::sendPacket(NetworkPacket &np)
 void LanDeviceLink::dataReceived()
 {
     if (!m_socket->canReadLine() && m_socket->bytesAvailable() > MAX_PACKET_SIZE) {
-        qCWarning(KDECONNECT_CORE) << "Discarding packet that's too large";
+        sonicWarning() << "Discarding packet that's too large";
         m_socket->readAll();
     }
     while (m_socket->canReadLine()) {
@@ -129,10 +129,10 @@ void LanDeviceLink::dataReceived()
             continue;
         }
 
-        // qCDebug(KDECONNECT_CORE) << "LanDeviceLink dataReceived" << serializedPacket;
+        // sonicDebug() << "LanDeviceLink dataReceived" << serializedPacket;
 
         if (packet.hasPayloadTransferInfo()) {
-            // qCDebug(KDECONNECT_CORE) << "HasPayloadTransferInfo";
+            // sonicDebug() << "HasPayloadTransferInfo";
             const QVariantMap transferInfo = packet.payloadTransferInfo();
 
             QSharedPointer<QSslSocket> socket(new QSslSocket);

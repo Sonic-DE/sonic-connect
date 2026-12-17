@@ -11,7 +11,6 @@
 #include <KPluginFactory>
 
 #include <QDBusConnection>
-#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -22,7 +21,7 @@
 #include <core/device.h>
 #include <core/filetransferjob.h>
 
-#include "plugin_sms_debug.h"
+#include <Sonic/Logging/Log>
 
 K_PLUGIN_CLASS_WITH_JSON(SmsPlugin, "kdeconnect_sms.json")
 
@@ -82,7 +81,7 @@ void SmsPlugin::sendSms(const QVariantList &addresses, const QString &textMessag
     }
 
     NetworkPacket np(PACKET_TYPE_SMS_REQUEST, packetMap);
-    qCDebug(KDECONNECT_PLUGIN_SMS) << "Dispatching SMS send request to remote";
+    sonicDebug() << "Dispatching SMS send request to remote";
     sendPacket(np);
 }
 
@@ -137,14 +136,14 @@ bool SmsPlugin::handleSmsAttachmentFile(const NetworkPacket &np)
     QDir attachmentsCacheDir(cacheDir);
 
     if (!attachmentsCacheDir.exists()) {
-        qDebug() << attachmentsCacheDir.absolutePath() << " directory doesn't exist.";
+        sonicDebug() << attachmentsCacheDir.absolutePath() << " directory doesn't exist.";
         return false;
     }
 
     const QString dir = QDir::cleanPath(attachmentsCacheDir.absolutePath());
     const QString filePath = QDir::cleanPath(attachmentsCacheDir.absoluteFilePath(fileName));
     if (!filePath.startsWith(dir + QStringLiteral("/"))) {
-        qCWarning(KDECONNECT_PLUGIN_SMS) << "Directory traversal detected";
+        sonicWarning() << "Directory traversal detected";
         return false;
     }
     const QUrl fileUrl = QUrl::fromLocalFile(filePath);
@@ -156,7 +155,7 @@ bool SmsPlugin::handleSmsAttachmentFile(const NetworkPacket &np)
             // Notify SMS app about the newly downloaded attachment
             m_conversationInterface->attachmentDownloaded(ftjob->destination().path(), fileName);
         } else {
-            qCDebug(KDECONNECT_PLUGIN_SMS) << ftjob->errorString() << (ftjob ? ftjob->destination() : QUrl());
+            sonicDebug() << ftjob->errorString() << (ftjob ? ftjob->destination() : QUrl());
         }
     });
     job->start();
@@ -177,7 +176,7 @@ void SmsPlugin::getAttachment(const qint64 &partID, const QString &uniqueIdentif
     } else {
         bool ret = fileDirectory.mkpath(QStringLiteral("."));
         if (!ret) {
-            qWarning() << "couldn't create directory " << fileDirectory.absolutePath();
+            sonicWarning() << "couldn't create directory " << fileDirectory.absolutePath();
         }
     }
 
@@ -194,7 +193,7 @@ Attachment SmsPlugin::createAttachmentFromUrl(const QString &url)
 {
     QFile file(url);
     if (!file.open(QIODevice::ReadOnly)) {
-        qCWarning(KDECONNECT_PLUGIN_SMS) << "Could not read the attachment" << url << file.errorString();
+        sonicWarning() << "Could not read the attachment" << url << file.errorString();
         return Attachment();
     }
 

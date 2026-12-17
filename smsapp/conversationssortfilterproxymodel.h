@@ -8,11 +8,8 @@
 #ifndef CONVERSATIONSSORTFILTERPROXYMODEL_H
 #define CONVERSATIONSSORTFILTERPROXYMODEL_H
 
-#include <QLoggingCategory>
 #include <QQmlParserStatus>
 #include <QSortFilterProxyModel>
-
-Q_DECLARE_LOGGING_CATEGORY(KDECONNECT_SMS_CONVERSATIONS_SORT_FILTER_PROXY_MODEL)
 
 class ConversationsSortFilterProxyModel : public QSortFilterProxyModel, public QQmlParserStatus
 {

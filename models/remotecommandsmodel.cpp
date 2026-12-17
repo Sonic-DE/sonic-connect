@@ -5,9 +5,7 @@
  */
 
 #include "remotecommandsmodel.h"
-#include "models_debug.h"
-
-#include <QDebug>
+#include <Sonic/Logging/Log>
 
 #include <dbushelper.h>
 
@@ -69,7 +67,7 @@ void RemoteCommandsModel::refreshCommandList()
     clearCommands();
 
     if (!m_dbusInterface->isValid()) {
-        qCWarning(KDECONNECT_MODELS) << "dbus interface not valid";
+        sonicWarning() << "dbus interface not valid";
         return;
     }
 

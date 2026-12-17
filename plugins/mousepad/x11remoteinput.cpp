@@ -8,7 +8,7 @@
 #include "x11remoteinput.h"
 
 #include <QCursor>
-#include <QDebug>
+#include <Sonic/Logging/Log>
 #include <private/qtx11extras_p.h>
 
 #include <X11/extensions/XTest.h>
@@ -165,7 +165,7 @@ bool X11RemoteInput::handlePacket(const NetworkPacket &np)
                 if (!m_fakekey) {
                     m_fakekey = fakekey_init(display);
                     if (!m_fakekey) {
-                        qWarning() << "Failed to initialize libfakekey";
+                        sonicWarning() << "Failed to initialize libfakekey";
                         return false;
                     }
                 }

@@ -7,9 +7,8 @@
 
 #include "filetransferjob.h"
 #include "daemon.h"
-#include <core_debug.h>
+#include <Sonic/Logging/Log>
 
-#include <QDebug>
 #include <QFileInfo>
 #include <QNetworkAccessManager>
 #include <qalgorithms.h>
@@ -33,12 +32,12 @@ FileTransferJob::FileTransferJob(const NetworkPacket *np, const QUrl &destinatio
     // Disabled this assert: QBluetoothSocket doesn't report "->isReadable() == true" until it's connected
     // Q_ASSERT(m_origin->isReadable());
     if (m_destination.scheme().isEmpty()) {
-        qCWarning(KDECONNECT_CORE) << "Destination QUrl" << m_destination << "lacks a scheme. Setting its scheme to 'file'.";
+        sonicWarning() << "Destination QUrl" << m_destination << "lacks a scheme. Setting its scheme to 'file'.";
         m_destination.setScheme(QStringLiteral("file"));
     }
 
     setCapabilities(Killable);
-    qCDebug(KDECONNECT_CORE) << "FileTransferJob Downloading payload to" << destination << "size:" << m_size;
+    sonicDebug() << "FileTransferJob Downloading payload to" << destination << "size:" << m_size;
 }
 
 void FileTransferJob::start()
@@ -57,7 +56,7 @@ void FileTransferJob::start()
         }
     }
     QMetaObject::invokeMethod(this, "doStart", Qt::QueuedConnection);
-    // qCDebug(KDECONNECT_CORE) << "FileTransferJob start";
+    // sonicDebug() << "FileTransferJob start";
 }
 
 void FileTransferJob::doStart()
@@ -112,7 +111,7 @@ void FileTransferJob::startTransfer()
 void FileTransferJob::transferFinished()
 {
     if (m_reply->error()) {
-        qCDebug(KDECONNECT_CORE) << "Couldn't transfer the file successfully" << m_reply->error() << m_reply->errorString();
+        sonicDebug() << "Couldn't transfer the file successfully" << m_reply->error() << m_reply->errorString();
         setError(m_reply->error());
         setErrorText(m_reply->errorString());
     } else {
@@ -121,7 +120,7 @@ void FileTransferJob::transferFinished()
         // and a sender can also announce less than it ends up sending, so only a file that
         // stops short of the announced size is an incomplete one.
         if (m_size >= 0 && m_written < m_size) {
-            qCDebug(KDECONNECT_CORE) << "Received incomplete file (" << m_written << "/" << m_size << "bytes ), deleting";
+            sonicDebug() << "Received incomplete file (" << m_written << "/" << m_size << "bytes ), deleting";
 
             deleteDestinationFile();
 
@@ -129,10 +128,10 @@ void FileTransferJob::transferFinished()
             setErrorText(i18n("Received incomplete file from: %1", m_from));
         } else {
             if (m_size >= 0 && m_written > m_size) {
-                qCInfo(KDECONNECT_CORE) << "Received" << (m_written - m_size) << "bytes more than the announced" << m_size
-                                        << "and keeping them, the sender announced a size it did not keep to";
+                sonicInfo() << "Received" << (m_written - m_size) << "bytes more than the announced" << m_size
+                            << "and keeping them, the sender announced a size it did not keep to";
             }
-            qCDebug(KDECONNECT_CORE) << "Finished transfer" << m_destination;
+            sonicDebug() << "Finished transfer" << m_destination;
         }
     }
     emitResult();

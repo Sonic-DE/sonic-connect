@@ -11,7 +11,6 @@
 
 #include <core/daemon.h>
 
-#include "plugin_connectivity_report_debug.h"
 
 K_PLUGIN_CLASS_WITH_JSON(ConnectivityReportPlugin, "kdeconnect_connectivity_report.json")
 

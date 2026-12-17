@@ -8,12 +8,11 @@
 
 #include <KPluginFactory>
 
-#include "plugin_systemvolume_debug.h"
-#include <QDebug>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMetaObject>
+#include <Sonic/Logging/Log>
 
 K_PLUGIN_CLASS_WITH_JSON(SystemvolumePlugin, "kdeconnect_systemvolume.json")
 
@@ -158,7 +157,7 @@ QString translateDeviceSource(AudioObjectID deviceId)
     UInt32 sourceId = getDeviceSourceId(deviceId);
 
     if (sourceId == kAudioDeviceUnknown) {
-        qWarning(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Unknown data source id of device" << deviceId;
+        sonicWarning() << "Unknown data source id of device" << deviceId;
         return QStringLiteral("");
     }
 
@@ -176,7 +175,7 @@ QString translateDeviceSource(AudioObjectID deviceId)
 
     OSStatus result = AudioObjectGetPropertyData(deviceId, &propertyAddress, 0, NULL, &translationSize, &translation);
     if (result != noErr) {
-        qWarning(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Cannot get description of device" << deviceId;
+        sonicWarning() << "Cannot get description of device" << deviceId;
         return QStringLiteral("");
     }
 
@@ -196,8 +195,7 @@ std::vector<AudioObjectID> GetAllOutputAudioDeviceIDs()
     result = AudioObjectGetPropertyDataSize(kAudioObjectSystemObject, &kAudioHardwarePropertyAddress, 0, NULL, &size);
 
     if (result != noErr) {
-        qCDebug(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Failed to read size of property " << kAudioHardwarePropertyDevices << " for device/object "
-                                                << kAudioObjectSystemObject;
+        sonicDebug() << "Failed to read size of property " << kAudioHardwarePropertyDevices << " for device/object " << kAudioObjectSystemObject;
         return {};
     }
 
@@ -208,8 +206,7 @@ std::vector<AudioObjectID> GetAllOutputAudioDeviceIDs()
     std::vector<AudioObjectID> deviceIds(deviceCount);
     result = AudioObjectGetPropertyData(kAudioObjectSystemObject, &kAudioHardwarePropertyAddress, 0, NULL, &size, deviceIds.data());
     if (result != noErr) {
-        qCDebug(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Failed to read object IDs from property " << kAudioHardwarePropertyDevices << " for device/object "
-                                                << kAudioObjectSystemObject;
+        sonicDebug() << "Failed to read object IDs from property " << kAudioHardwarePropertyDevices << " for device/object " << kAudioObjectSystemObject;
         return {};
     }
 
@@ -219,9 +216,9 @@ std::vector<AudioObjectID> GetAllOutputAudioDeviceIDs()
 
         if (result == noErr && streamCount > 0) {
             outputDeviceIds.push_back(deviceId);
-            qCDebug(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Device" << deviceId << "added";
+            sonicDebug() << "Device" << deviceId << "added";
         } else {
-            qCDebug(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Device" << deviceId << "dropped";
+            sonicDebug() << "Device" << deviceId << "dropped";
         }
     }
 
@@ -338,7 +335,7 @@ void SystemvolumePlugin::updateDeviceMuted(AudioDeviceID deviceId)
             return;
         }
     }
-    qCDebug(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Device" << deviceId << "not found while update mute state";
+    sonicDebug() << "Device" << deviceId << "not found while update mute state";
 }
 
 void SystemvolumePlugin::updateDeviceVolume(AudioDeviceID deviceId)
@@ -352,7 +349,7 @@ void SystemvolumePlugin::updateDeviceVolume(AudioDeviceID deviceId)
             return;
         }
     }
-    qCDebug(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Device" << deviceId << "not found while update volume";
+    sonicDebug() << "Device" << deviceId << "not found while update volume";
 }
 
 MacOSCoreAudioDevice::MacOSCoreAudioDevice(AudioDeviceID deviceId)
@@ -366,7 +363,7 @@ void MacOSCoreAudioDevice::setVolume(float volume)
     OSStatus result;
 
     if (m_deviceId == kAudioObjectUnknown) {
-        qWarning(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Unable to set volume of Unknown Device";
+        sonicWarning() << "Unable to set volume of Unknown Device";
         return;
     }
 
@@ -378,14 +375,14 @@ void MacOSCoreAudioDevice::setVolume(float volume)
     }
 
     if (result != noErr) {
-        qWarning(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Unable to set volume of Device" << m_deviceId << "to" << volume;
+        sonicWarning() << "Unable to set volume of Device" << m_deviceId << "to" << volume;
     }
 }
 
 void MacOSCoreAudioDevice::setMuted(bool muted)
 {
     if (m_deviceId == kAudioObjectUnknown) {
-        qWarning(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Unable to mute an Unknown Device";
+        sonicWarning() << "Unable to mute an Unknown Device";
         return;
     }
 
@@ -394,7 +391,7 @@ void MacOSCoreAudioDevice::setMuted(bool muted)
     OSStatus result = AudioObjectSetPropertyData(m_deviceId, &kAudioMasterMutedPropertyAddress, 0, NULL, sizeof(mutedValue), &mutedValue);
 
     if (result != noErr) {
-        qWarning(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Unable to set muted state of Device" << m_deviceId << "to" << muted;
+        sonicWarning() << "Unable to set muted state of Device" << m_deviceId << "to" << muted;
     }
 }
 
@@ -404,14 +401,14 @@ void MacOSCoreAudioDevice::setDefault(bool enabled)
         return;
 
     if (m_deviceId == kAudioObjectUnknown) {
-        qWarning(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Unable to set an Unknown Device as default output";
+        sonicWarning() << "Unable to set an Unknown Device as default output";
         return;
     }
 
     OSStatus result = AudioObjectSetPropertyData(kAudioObjectSystemObject, &kAudioDefaultOutputDevicePropertyAddress, 0, NULL, sizeof(m_deviceId), &m_deviceId);
 
     if (result != noErr) {
-        qWarning(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Unable to set default state of Device" << m_deviceId;
+        sonicWarning() << "Unable to set default state of Device" << m_deviceId;
     }
 }
 
@@ -420,7 +417,7 @@ float MacOSCoreAudioDevice::volume()
     OSStatus result;
 
     if (m_deviceId == kAudioObjectUnknown) {
-        qWarning(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Unable to get volume of Unknown Device";
+        sonicWarning() << "Unable to get volume of Unknown Device";
         return 0.0;
     }
 
@@ -436,7 +433,7 @@ float MacOSCoreAudioDevice::volume()
     }
 
     if (result != noErr) {
-        qWarning(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Unable to get volume of Device" << m_deviceId;
+        sonicWarning() << "Unable to get volume of Device" << m_deviceId;
         return 0.0;
     }
 
@@ -446,7 +443,7 @@ float MacOSCoreAudioDevice::volume()
 bool MacOSCoreAudioDevice::isMuted()
 {
     if (m_deviceId == kAudioObjectUnknown) {
-        qWarning(KDECONNECT_PLUGIN_SYSTEMVOLUME) << "Unable to get muted state of an Unknown Device";
+        sonicWarning() << "Unable to get muted state of an Unknown Device";
         return false;
     }
 

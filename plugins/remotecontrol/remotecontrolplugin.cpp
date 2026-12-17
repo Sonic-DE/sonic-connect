@@ -10,10 +10,8 @@
 #include <KPluginFactory>
 
 #include <QDBusConnection>
-#include <QDebug>
 #include <QPoint>
 
-#include "plugin_remotecontrol_debug.h"
 #include <core/device.h>
 
 K_PLUGIN_CLASS_WITH_JSON(RemoteControlPlugin, "kdeconnect_remotecontrol.json")

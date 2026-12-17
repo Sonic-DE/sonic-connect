@@ -10,14 +10,12 @@
 #include <KPluginFactory>
 
 #include <QDBusConnection>
-#include <QDebug>
 #include <QJsonArray>
 #include <QJsonDocument>
 
 #include <core/daemon.h>
 #include <core/device.h>
 
-#include "plugin_remotesystemvolume_debug.h"
 
 K_PLUGIN_CLASS_WITH_JSON(RemoteSystemVolumePlugin, "kdeconnect_remotesystemvolume.json")
 

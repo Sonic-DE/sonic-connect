@@ -16,9 +16,9 @@
 #endif
 
 // Qt
-#include "plugin_findthisdevice_debug.h"
 #include <QDBusConnection>
 #include <QMediaPlayer>
+#include <Sonic/Logging/Log>
 
 #include <QAudioOutput>
 
@@ -32,7 +32,7 @@ void FindThisDevicePlugin::receivePacket(const NetworkPacket & /*np*/)
     const QUrl soundURL = QUrl::fromLocalFile(soundFile);
 
     if (soundURL.isEmpty()) {
-        qCWarning(KDECONNECT_PLUGIN_FINDTHISDEVICE) << "Not playing sound, no valid ring tone specified.";
+        sonicWarning() << "Not playing sound, no valid ring tone specified.";
         return;
     }
 

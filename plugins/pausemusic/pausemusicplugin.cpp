@@ -13,7 +13,7 @@
 #include "generated/systeminterfaces/mprisplayer.h"
 #include <dbushelper.h>
 
-#include "plugin_pausemusic_debug.h"
+#include <Sonic/Logging/Log>
 
 K_PLUGIN_CLASS_WITH_JSON(PauseMusicPlugin, "kdeconnect_pausemusic.json")
 
@@ -46,7 +46,7 @@ void PauseMusicPlugin::receivePacket(const NetworkPacket &np)
 
     if (pauseConditionFulfilled) {
         if (mute) {
-            qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Muting system volume";
+            sonicDebug() << "Muting system volume";
             const auto sinks = PulseAudioQt::Context::instance()->sinks();
             for (const auto sink : sinks) {
                 if (!sink->isMuted()) {
@@ -83,7 +83,7 @@ void PauseMusicPlugin::receivePacket(const NetworkPacket &np)
 
     } else {
         if (mute) {
-            qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Unmuting system volume";
+            sonicDebug() << "Unmuting system volume";
 
             if (autoResume) {
                 const auto sinks = PulseAudioQt::Context::instance()->sinks();

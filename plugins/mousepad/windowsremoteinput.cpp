@@ -7,7 +7,6 @@
 #include "windowsremoteinput.h"
 
 #include <QCursor>
-#include <QDebug>
 
 #include <Windows.h>
 

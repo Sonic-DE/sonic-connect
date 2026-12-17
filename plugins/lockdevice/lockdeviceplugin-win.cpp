@@ -8,7 +8,6 @@
 
 #include <KLocalizedString>
 #include <KPluginFactory>
-#include <QDebug>
 
 #include <core/daemon.h>
 #include <core/device.h>

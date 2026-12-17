@@ -24,6 +24,8 @@
 #include <backends/pairinghandler.h>
 #include <plugins/share/shareplugin.h>
 
+SONIC_LOGGING_COMPONENT("org.sonicde.connect.sendfile.test")
+
 class TestSendFile : public QObject
 {
     Q_OBJECT
@@ -159,7 +161,7 @@ private Q_SLOTS:
         QVERIFY(spyTransfer.count() || spyTransfer.wait());
 
         if (ft->error()) {
-            qWarning() << "fterror" << ft->errorString();
+            sonicWarning() << "fterror" << ft->errorString();
         }
 
         QCOMPARE(ft->error(), 0);
@@ -307,7 +309,7 @@ private Q_SLOTS:
         QVERIFY(spyTransfer.count() || spyTransfer.wait());
 
         if (ft->error()) {
-            qWarning() << "fterror" << ft->errorString();
+            sonicWarning() << "fterror" << ft->errorString();
         }
         QCOMPARE(ft->error(), 0);
 
@@ -351,7 +353,7 @@ private Q_SLOTS:
         QVERIFY(spyTransfer.count() || spyTransfer.wait());
 
         if (ft->error()) {
-            qWarning() << "fterror" << ft->errorString();
+            sonicWarning() << "fterror" << ft->errorString();
         }
         QCOMPARE(ft->error(), 0);
 

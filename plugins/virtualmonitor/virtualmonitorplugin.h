@@ -7,7 +7,6 @@
 
 #pragma once
 
-#include "plugin_virtualmonitor_debug.h"
 #include <QJsonObject>
 #include <core/kdeconnectplugin.h>
 

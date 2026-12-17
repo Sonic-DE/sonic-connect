@@ -7,8 +7,8 @@
 
 #include "pausemusicplugin-win.h"
 
-#include "plugin_pausemusic_debug.h"
 #include <KPluginFactory>
+#include <Sonic/Logging/Log>
 
 #include <Functiondiscoverykeys_devpkey.h>
 
@@ -22,8 +22,8 @@ PauseMusicPlugin::PauseMusicPlugin(QObject *parent, const QVariantList &args)
     HRESULT hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER, __uuidof(IMMDeviceEnumerator), (LPVOID *)&deviceEnumerator);
     valid = (hr == S_OK);
     if (!valid) {
-        qWarning("Initialization failed: Failed to create MMDeviceEnumerator");
-        qWarning("Error Code: %lx", hr);
+        sonicWarning() << "Initialization failed: Failed to create MMDeviceEnumerator";
+        sonicWarning() << "Error Code:" << Qt::hex << hr;
     }
 }
 
@@ -37,8 +37,8 @@ bool PauseMusicPlugin::updateSinksList()
     HRESULT hr = deviceEnumerator->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &devices);
 
     if (hr != S_OK) {
-        qWarning("Failed to Enumumerate AudioEndpoints");
-        qWarning("Error Code: %lx", hr);
+        sonicWarning() << "Failed to Enumumerate AudioEndpoints";
+        sonicWarning() << "Error Code:" << Qt::hex << hr;
         return false;
     }
 
@@ -64,8 +64,8 @@ bool PauseMusicPlugin::updateSinksList()
 
         hr = device->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, NULL, (void **)&endpoint);
         if (hr != S_OK) {
-            qWarning() << "Failed to create IAudioEndpointVolume for device:" << name;
-            qWarning("Error Code: %lx", hr);
+            sonicWarning() << "Failed to create IAudioEndpointVolume for device:" << name;
+            sonicWarning() << "Error Code:" << Qt::hex << hr;
 
             device->Release();
             continue;
@@ -97,7 +97,7 @@ void PauseMusicPlugin::updatePlayersList()
             playersList.insert(uniqueName, player);
         }
     } catch (winrt::hresult_error e) {
-        qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Failed to update player list";
+        sonicDebug() << "Failed to update player list";
     }
 }
 
@@ -129,7 +129,7 @@ void PauseMusicPlugin::receivePacket(const NetworkPacket &np)
 
     if (pauseConditionFulfilled) {
         if (mute) {
-            qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Muting all the unmuted sinks";
+            sonicDebug() << "Muting all the unmuted sinks";
             this->updateSinksList();
             QHashIterator<QString, IAudioEndpointVolume *> sinksIterator(sinksList);
             while (sinksIterator.hasNext()) {
@@ -137,9 +137,9 @@ void PauseMusicPlugin::receivePacket(const NetworkPacket &np)
                 BOOL muted;
                 sinksIterator.value()->GetMute(&muted);
                 if (!((bool)muted)) {
-                    qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Trying to mute " << sinksIterator.key();
+                    sonicDebug() << "Trying to mute " << sinksIterator.key();
                     if (sinksIterator.value()->SetMute(true, NULL) == S_OK) {
-                        qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Muted " << sinksIterator.key();
+                        sonicDebug() << "Muted " << sinksIterator.key();
                         mutedSinks.insert(sinksIterator.key());
                     }
                 }
@@ -147,7 +147,7 @@ void PauseMusicPlugin::receivePacket(const NetworkPacket &np)
         }
 
         if (pause) {
-            qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Pausing all the playing media";
+            sonicDebug() << "Pausing all the playing media";
             this->updatePlayersList();
             QHashIterator<QString, GlobalSystemMediaTransportControlsSession> playersIterator(playersList);
             while (playersIterator.hasNext()) {
@@ -159,15 +159,15 @@ void PauseMusicPlugin::receivePacket(const NetworkPacket &np)
                 auto playbackControls = playbackInfo.Controls();
                 if (playbackInfo.PlaybackStatus() == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing) {
                     if (playbackControls.IsPauseEnabled()) {
-                        qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Trying to pause " << playerName;
+                        sonicDebug() << "Trying to pause " << playerName;
                         if (player.TryPauseAsync().get()) {
-                            qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Paused " << playerName;
+                            sonicDebug() << "Paused " << playerName;
                             pausedSources.insert(playerName);
                         }
                     } else {
-                        qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Pause not supported by the app! Trying to stop " << playerName;
+                        sonicDebug() << "Pause not supported by the app! Trying to stop " << playerName;
                         if (player.TryStopAsync().get()) {
-                            qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Stopped " << playerName;
+                            sonicDebug() << "Stopped " << playerName;
                             pausedSources.insert(playerName);
                         }
                     }
@@ -176,21 +176,21 @@ void PauseMusicPlugin::receivePacket(const NetworkPacket &np)
         }
     } else if (autoResume) {
         if (mute) {
-            qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Unmuting sinks";
+            sonicDebug() << "Unmuting sinks";
             QHashIterator<QString, IAudioEndpointVolume *> sinksIterator(sinksList);
             while (sinksIterator.hasNext()) {
                 sinksIterator.next();
                 if (mutedSinks.contains(sinksIterator.key())) {
-                    qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Trying to unmute " << sinksIterator.key();
+                    sonicDebug() << "Trying to unmute " << sinksIterator.key();
                     if (sinksIterator.value()->SetMute(false, NULL) == S_OK) {
-                        qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Unmuted " << sinksIterator.key();
+                        sonicDebug() << "Unmuted " << sinksIterator.key();
                     }
                     mutedSinks.remove(sinksIterator.key());
                 }
             }
         }
         if (pause) {
-            qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Unpausing media";
+            sonicDebug() << "Unpausing media";
             QHashIterator<QString, GlobalSystemMediaTransportControlsSession> playersIterator(playersList);
             while (playersIterator.hasNext()) {
                 playersIterator.next();
@@ -201,9 +201,9 @@ void PauseMusicPlugin::receivePacket(const NetworkPacket &np)
                 auto playbackControls = playbackInfo.Controls();
                 if (pausedSources.contains({playerName})) {
                     if (playbackInfo.PlaybackStatus() == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Paused) {
-                        qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Trying to resume " << playerName;
+                        sonicDebug() << "Trying to resume " << playerName;
                         if (player.TryPlayAsync().get()) {
-                            qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Resumed " << playerName;
+                            sonicDebug() << "Resumed " << playerName;
                         }
                     }
                     pausedSources.remove(playerName);

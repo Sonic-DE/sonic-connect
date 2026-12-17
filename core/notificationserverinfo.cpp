@@ -12,7 +12,7 @@
 
 #include "dbushelper.h"
 
-#include "core_debug.h"
+#include <Sonic/Logging/Log>
 
 NotificationServerInfo &NotificationServerInfo::instance()
 {
@@ -34,7 +34,7 @@ void NotificationServerInfo::init()
         watcher->deleteLater();
 
         if (reply.isError()) {
-            qCWarning(KDECONNECT_CORE) << "Could not query capabilities from notifications server";
+            sonicWarning() << "Could not query capabilities from notifications server";
             return;
         }
 

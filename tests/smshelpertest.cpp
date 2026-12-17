@@ -8,6 +8,9 @@
 #include "networkpacket.h"
 
 #include <QTest>
+#include <Sonic/Logging/Log>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.connect.smshelper.test")
 
 /**
  * This class tests the working of device class

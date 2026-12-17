@@ -15,7 +15,7 @@
 #include <QUuid>
 #include <networkpacket.h>
 
-#include "plugin_mprisremote_debug.h"
+#include <Sonic/Logging/Log>
 
 MprisRemotePlayer::MprisRemotePlayer(QString id, MprisRemotePlugin *plugin)
     : QObject(plugin)
@@ -143,7 +143,7 @@ void MprisRemotePlayer::setPosition(long position)
 void MprisRemotePlayer::setLocalAlbumArtUrl(const QSharedPointer<LocalFile> &url)
 {
     m_localAlbumArtUrl = url;
-    qCDebug(KDECONNECT_PLUGIN_MPRISREMOTE) << "Setting local url" << (url ? url->localPath.toDisplayString() : QStringLiteral("(null)"));
+    sonicDebug() << "Setting local url" << (url ? url->localPath.toDisplayString() : QStringLiteral("(null)"));
     Q_EMIT trackInfoChanged();
 }
 

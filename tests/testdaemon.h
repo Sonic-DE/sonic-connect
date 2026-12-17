@@ -12,6 +12,7 @@
 
 #include <KJobTrackerInterface>
 #include <QCoreApplication>
+#include <Sonic/Logging/Log>
 
 class TestDaemon : public Daemon
 {
@@ -32,7 +33,7 @@ public:
 
     void reportError(const QString &title, const QString &description) override
     {
-        qWarning() << "error:" << title << description;
+        sonicWarning() << "error:" << title << description;
     }
 
     void askPairingConfirmation(Device *d) override
@@ -42,12 +43,12 @@ public:
 
     Q_SCRIPTABLE virtual void sendSimpleNotification(const QString &eventId, const QString &title, const QString &text, const QString &iconName) override
     {
-        qDebug() << eventId << title << text << iconName;
+        sonicDebug() << eventId << title << text << iconName;
     }
 
     void quit() override
     {
-        qDebug() << "quit was called";
+        sonicDebug() << "quit was called";
     }
 
     KJobTrackerInterface *jobTracker() override

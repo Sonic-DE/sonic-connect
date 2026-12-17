@@ -5,7 +5,6 @@
  */
 
 #include <QApplication>
-#include <QDebug>
 #include <QFile>
 #include <QIcon>
 #include <QSettings>
@@ -18,8 +17,8 @@
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.UI.ViewManagement.h>
 
-#include "indicator_debug.h"
 #include "indicatorhelper.h"
+#include <Sonic/Logging/Log>
 winrt::Windows::UI::ViewManagement::UISettings uiSettings;
 
 IndicatorHelper::IndicatorHelper()
@@ -77,7 +76,7 @@ bool IndicatorHelper::terminateProcess(const QString &processName, const QUrl &i
 
     hProcessSnap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (hProcessSnap == INVALID_HANDLE_VALUE) {
-        qCWarning(KDECONNECT_INDICATOR) << "Failed to get snapshot of processes.";
+        sonicWarning() << "Failed to get snapshot of processes.";
         return FALSE;
     }
 
@@ -85,7 +84,7 @@ bool IndicatorHelper::terminateProcess(const QString &processName, const QUrl &i
     pe32.dwSize = sizeof(PROCESSENTRY32);
 
     if (!Process32First(hProcessSnap, &pe32)) {
-        qCWarning(KDECONNECT_INDICATOR) << "Failed to get handle for the first process.";
+        sonicWarning() << "Failed to get handle for the first process.";
         CloseHandle(hProcessSnap);
         return FALSE;
     }
@@ -96,7 +95,7 @@ bool IndicatorHelper::terminateProcess(const QString &processName, const QUrl &i
             hProcess = OpenProcess(PROCESS_ALL_ACCESS, FALSE, pe32.th32ProcessID);
 
             if (hProcess == NULL) {
-                qCWarning(KDECONNECT_INDICATOR) << "Failed to get handle for the process:" << processName;
+                sonicWarning() << "Failed to get handle for the process:" << processName;
                 success = false;
             } else {
                 CHAR processPathString[4096];
@@ -109,7 +108,7 @@ bool IndicatorHelper::terminateProcess(const QString &processName, const QUrl &i
                     if (indicatorUrl.isParentOf(processUrl)) {
                         BOOL terminateSuccess = TerminateProcess(hProcess, 0);
                         if (!terminateSuccess) {
-                            qCWarning(KDECONNECT_INDICATOR) << "Failed to terminate process:" << processName;
+                            sonicWarning() << "Failed to terminate process:" << processName;
                             success = false;
                         }
                     }

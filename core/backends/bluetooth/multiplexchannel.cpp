@@ -5,7 +5,6 @@
  */
 
 #include "multiplexchannel.h"
-#include "core_debug.h"
 #include "multiplexchannelstate.h"
 
 MultiplexChannel::MultiplexChannel(QSharedPointer<MultiplexChannelState> state)

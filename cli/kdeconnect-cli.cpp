@@ -21,7 +21,11 @@
 #include "models/devicesmodel.h"
 #include "models/notificationsmodel.h"
 
+#include <Sonic/Logging/Logging>
+
 #include <dbushelper.h>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.connect.cli")
 
 QString getDevice(DaemonDbusInterface &iface, const QCommandLineParser &parser)
 {
@@ -51,6 +55,8 @@ QString getDevice(DaemonDbusInterface &iface, const QCommandLineParser &parser)
 
 int main(int argc, char **argv)
 {
+    // Keep warnings on stderr for scripts that run this tool.
+    Sonic::Logging::install({.mirrorToStderr = true});
     QCoreApplication app(argc, argv);
     KAboutData aboutData(QStringLiteral("kdeconnect-cli"),
                          QStringLiteral("kdeconnect-cli"),
@@ -227,7 +233,7 @@ int main(int argc, char **argv)
         for (const QString &input : args) {
             QUrl url = QUrl::fromUserInput(input, QDir::currentPath());
             if (url.isEmpty()) {
-                qWarning() << "URL not valid:" << input;
+                sonicWarning() << "URL not valid:" << input;
                 continue;
             }
             urls.append(url.toString());

@@ -6,7 +6,6 @@
 
 #include "systemvolumeplugin-win.h"
 
-#include <QDebug>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -18,7 +17,7 @@
 #include <core/device.h>
 
 #include "PolicyConfig.h"
-#include "plugin_systemvolume_debug.h"
+#include <Sonic/Logging/Log>
 
 K_PLUGIN_CLASS_WITH_JSON(SystemvolumePlugin, "kdeconnect_systemvolume.json")
 
@@ -224,8 +223,8 @@ SystemvolumePlugin::SystemvolumePlugin(QObject *parent, const QVariantList &args
     HRESULT hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER, __uuidof(IMMDeviceEnumerator), (LPVOID *)&(deviceEnumerator));
     valid = (hr == S_OK);
     if (!valid) {
-        qWarning("Initialization failed: Failed to create MMDeviceEnumerator");
-        qWarning("Error Code: %lx", hr);
+        sonicWarning() << "Initialization failed: Failed to create MMDeviceEnumerator";
+        sonicWarning() << "Error Code:" << Qt::hex << hr;
     }
 }
 
@@ -259,15 +258,15 @@ bool SystemvolumePlugin::sendSinkList()
     HRESULT hr = deviceEnumerator->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &devices);
 
     if (hr != S_OK) {
-        qWarning("Failed to Enumumerate AudioEndpoints");
-        qWarning("Error Code: %lx", hr);
+        sonicWarning() << "Failed to Enumumerate AudioEndpoints";
+        sonicWarning() << "Error Code:" << Qt::hex << hr;
         return false;
     }
     unsigned int deviceCount;
     devices->GetCount(&deviceCount);
 
     if (!deviceCount) {
-        qWarning("No audio devices detected");
+        sonicWarning() << "No audio devices detected";
         return false;
     }
 
@@ -275,7 +274,7 @@ bool SystemvolumePlugin::sendSinkList()
     deviceEnumerator->GetDefaultAudioEndpoint(eRender, eMultimedia, &defaultDevice);
 
     if (!defaultDevice) {
-        qWarning("No default audio device detected");
+        sonicWarning() << "No default audio device detected";
         return false;
     }
 
@@ -314,8 +313,8 @@ bool SystemvolumePlugin::sendSinkList()
 
         hr = device->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, NULL, (void **)&endpoint);
         if (hr != S_OK) {
-            qWarning() << "Failed to create IAudioEndpointVolume for device:" << name;
-            qWarning("Error Code: %lx", hr);
+            sonicWarning() << "Failed to create IAudioEndpointVolume for device:" << name;
+            sonicWarning() << "Error Code:" << Qt::hex << hr;
 
             device->Release();
             continue;

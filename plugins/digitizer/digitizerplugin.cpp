@@ -9,14 +9,13 @@
 #include <KLocalizedString>
 #include <KPluginFactory>
 
-#include <QDebug>
 #include <QGuiApplication>
 
 #if defined(Q_OS_LINUX)
 #include "linuxdigitizerimpl.h"
 #endif
 
-#include "plugin_digitizer_debug.h"
+#include <Sonic/Logging/Log>
 
 K_PLUGIN_CLASS_WITH_JSON(DigitizerPlugin, "kdeconnect_digitizer.json")
 
@@ -29,7 +28,7 @@ DigitizerPlugin::DigitizerPlugin(QObject *parent, const QVariantList &args)
 #endif
 
     if (!m_impl) {
-        qWarning(KDECONNECT_PLUGIN_DIGITIZER) << "KDE Connect drawing tablet plugin was built without" << QGuiApplication::platformName() << "support.";
+        sonicWarning() << "KDE Connect drawing tablet plugin was built without" << QGuiApplication::platformName() << "support.";
     }
 }
 
@@ -48,14 +47,14 @@ void DigitizerPlugin::receivePacket(const NetworkPacket &np)
 
     if (np.type() == PACKET_TYPE_DIGITIZER_SESSION) {
         if (!np.has(QStringLiteral("action"))) {
-            qCWarning(KDECONNECT_PLUGIN_DIGITIZER) << "Received malformed session packet. Ignoring.";
+            sonicWarning() << "Received malformed session packet. Ignoring.";
             return;
         }
 
         if (np.get<QString>(QStringLiteral("action")) == QStringLiteral("start")) {
             if (!np.has(QStringLiteral("width")) || !np.has(QStringLiteral("height")) || !np.has(QStringLiteral("resolutionX"))
                 || !np.has(QStringLiteral("resolutionY"))) {
-                qCWarning(KDECONNECT_PLUGIN_DIGITIZER) << "Received malformed session start packet. Ignoring.";
+                sonicWarning() << "Received malformed session start packet. Ignoring.";
                 return;
             }
 

@@ -31,15 +31,9 @@ endif()
 
 add_executable(kdeconnect-indicator MACOSX_BUNDLE ${indicator_SRCS})
 
-ecm_qt_declare_logging_category(kdeconnect-indicator
-    HEADER indicator_debug.h
-    IDENTIFIER KDECONNECT_INDICATOR CATEGORY_NAME kdeconnect.indicator
-    EXPORT kdeconnect-kde DESCRIPTION "kdeconnect (indicator)")
-
-
 target_include_directories(kdeconnect-indicator PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/systray_actions)
 
-target_link_libraries(kdeconnect-indicator Qt::Widgets Qt::QuickControls2 KF6::CoreAddons KF6::I18n KF6::Notifications KF6::DBusAddons KF6::ColorScheme KF6::Crash kdeconnectdbusinterfaces kdeconnectmodels kdeconnectcore kdeconnectversion)
+target_link_libraries(kdeconnect-indicator Qt::Widgets Qt::QuickControls2 KF6::CoreAddons KF6::I18n KF6::Notifications KF6::DBusAddons KF6::ColorScheme KF6::Crash Sonic::Logging kdeconnectdbusinterfaces kdeconnectmodels kdeconnectcore kdeconnectversion)
 
 if (WIN32)
     target_link_libraries(kdeconnect-indicator windowsapp)

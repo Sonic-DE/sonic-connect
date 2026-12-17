@@ -24,10 +24,14 @@
 #include <KDBusService>
 #include <KLocalizedString>
 
+#include <Sonic/Logging/Logging>
+
 #include <dbushelper.h>
 
 #include "desktop_daemon.h"
 #include "kdeconnect-version.h"
+
+SONIC_LOGGING_COMPONENT("org.sonicde.connect.daemon")
 
 // Copied from plasma-workspace/libkworkspace/kworkspace.cpp
 static void detectPlatform(int argc, char **argv)
@@ -59,6 +63,8 @@ int main(int argc, char *argv[])
         freopen("CONOUT$", "w", stderr);
     }
 #endif
+
+    Sonic::Logging::install();
 
     detectPlatform(argc, argv);
     QGuiApplication::setQuitLockEnabled(false);

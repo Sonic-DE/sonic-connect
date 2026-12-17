@@ -6,7 +6,6 @@
 
 #include "pluginmodel.h"
 
-#include <QDebug>
 
 #include "kcoreaddons_version.h"
 #include <KConfigGroup>

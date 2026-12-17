@@ -9,7 +9,7 @@
 #include <QCoreApplication>
 #include <QDBusPendingCall>
 #include <QDBusPendingReply>
-#include <QDebug>
+#include <Sonic/Logging/Log>
 
 Q_DECLARE_METATYPE(QDBusPendingReply<>)
 Q_DECLARE_METATYPE(QDBusPendingReply<QVariant>)
@@ -43,7 +43,7 @@ QVariant DBusResponseWaiter::waitForReply(QVariant variant) const
         call->waitForFinished();
 
         if (call->isError()) {
-            qWarning() << "error:" << call->error();
+            sonicWarning() << "error:" << call->error();
             return QVariant(QStringLiteral("error"));
         }
 
@@ -75,7 +75,7 @@ void DBusAsyncResponse::setPendingCall(QVariant variant)
         connect(&m_timeout, &QTimer::timeout, watcher, &QObject::deleteLater);
         m_timeout.start();
     } else {
-        qWarning() << "error: extractPendingCall didn't work";
+        sonicWarning() << "error: extractPendingCall didn't work";
     }
 }
 

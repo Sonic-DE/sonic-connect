@@ -17,6 +17,8 @@
 #include <KLocalizedString>
 #include <KNotification>
 
+#include <Sonic/Logging/Log>
+
 #include "core/backends/pairinghandler.h"
 #include "core/device.h"
 #include "core/openconfig.h"
@@ -56,7 +58,7 @@ void DesktopDaemon::askPairingConfirmation(Device *device)
 
 void DesktopDaemon::reportError(const QString &title, const QString &text)
 {
-    qWarning() << title << ":" << text;
+    sonicWarning() << title << ":" << text;
     sendSimpleNotification(QStringLiteral("error"), title, text, QStringLiteral("dialog-error"));
 }
 

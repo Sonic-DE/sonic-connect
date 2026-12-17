@@ -9,6 +9,7 @@
 #include <QPixmap>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <Sonic/Logging/Log>
 
 ThumbnailsProvider::ThumbnailsProvider()
     : QQuickImageProvider(QQuickImageProvider::Image)
@@ -19,12 +20,12 @@ std::optional<ThumbnailsProvider *> ThumbnailsProvider::getInContextForObject(co
 {
     auto engine = QQmlEngine::contextForObject(obj)->engine();
     if (!engine) {
-        qCritical() << "ThumbnailsProvider::getInContextForObject: No QML engine available for " << obj;
+        sonicCritical() << "ThumbnailsProvider::getInContextForObject: No QML engine available for " << obj;
         return {};
     }
     auto imageProvider = engine->imageProvider(QStringLiteral("thumbnailsProvider"));
     if (!imageProvider) {
-        qCritical() << "ThumbnailsProvider::getInContextForObject: Could not find thumbnailsProvider in QML engine";
+        sonicCritical() << "ThumbnailsProvider::getInContextForObject: Could not find thumbnailsProvider in QML engine";
         return {};
     }
     return {dynamic_cast<ThumbnailsProvider *>(imageProvider)};

@@ -16,7 +16,7 @@
 #include <kiconloader.h>
 #include <kicontheme.h>
 
-#include "plugin_sendnotifications_debug.h"
+#include <Sonic/Logging/Log>
 #include <core/kdeconnectplugin.h>
 #include <core/kdeconnectpluginconfig.h>
 
@@ -149,7 +149,7 @@ QVariant nextVariant(DBusMessageIter *iter)
         }
     }
 
-    qCWarning(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "Unimplemented conversation of type" << QChar(type) << type;
+    sonicWarning() << "Unimplemented conversation of type" << QChar(type) << type;
 
     return QVariant();
 }
@@ -178,7 +178,7 @@ void DBusNotificationsListenerThread::run()
     DBusError err = DBUS_ERROR_INIT;
     DBusConnection *connection = dbus_bus_get_private(DBUS_BUS_SESSION, &err);
     if (dbus_error_is_set(&err)) {
-        qCWarning(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "D-Bus connection failed" << err.message;
+        sonicWarning() << "D-Bus connection failed" << err.message;
         dbus_error_free(&err);
         return;
     }
@@ -199,8 +199,8 @@ void DBusNotificationsListenerThread::run()
                                   "member='Notify'");
 
     if (!error.isEmpty()) {
-        qCWarning(KDECONNECT_PLUGIN_SENDNOTIFICATIONS).noquote() << "Failed to become a DBus monitor."
-                                                                 << "No notifications will be sent. Error:" << error;
+        sonicWarning().noquote() << "Failed to become a DBus monitor."
+                                 << "No notifications will be sent. Error:" << error;
     }
 
     // wake up every minute to see if we have been asked to stop
@@ -231,8 +231,7 @@ void DBusNotificationsListenerThread::handleNotifyCall(DBusMessage *message)
     dbus_message_iter_init(message, &iter);
 
     if (!dbus_message_has_signature(message, NOTIFY_SIGNATURE)) {
-        qCWarning(KDECONNECT_PLUGIN_SENDNOTIFICATIONS).nospace()
-            << "Call to Notify has wrong signature. Expected " << NOTIFY_SIGNATURE << ", got " << dbus_message_get_signature(message);
+        sonicWarning().nospace() << "Call to Notify has wrong signature. Expected " << NOTIFY_SIGNATURE << ", got " << dbus_message_get_signature(message);
         return;
     }
 
@@ -276,7 +275,7 @@ DBusNotificationsListener::~DBusNotificationsListener()
 
 void DBusNotificationsListener::onNotify(const NotificationManager::Notification &notification)
 {
-    qCDebug(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "Got notification from " << notification.applicationName() << " with id " << notification.id();
+    sonicDebug() << "Got notification from " << notification.applicationName() << " with id " << notification.id();
 
     // Drop notifications that the notifications plugin created from a remote device, to avoid echoing them back
     if (notification.hints().contains(QStringLiteral("x-kdeconnect-source-device"))) {
@@ -320,8 +319,7 @@ void DBusNotificationsListener::onNotify(const NotificationManager::Notification
         return;
     }
 
-    qCDebug(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "Sending notification from" << notification.applicationName() << " with id " << notification.id()
-                                                 << " summary: " << notification.summary() << " body: " << notification.body();
+    sonicDebug() << "Sending notification from" << notification.applicationName() << "with id" << notification.id();
 
     static unsigned id = 0;
     if (id == std::numeric_limits<unsigned>::max()) {

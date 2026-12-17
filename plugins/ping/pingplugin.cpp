@@ -10,12 +10,11 @@
 #include <KPluginFactory>
 
 #include <QDBusConnection>
-#include <QDebug>
 
 #include <core/daemon.h>
 #include <core/device.h>
 
-#include "plugin_ping_debug.h"
+#include <Sonic/Logging/Log>
 
 K_PLUGIN_CLASS_WITH_JSON(PingPlugin, "kdeconnect_ping.json")
 
@@ -31,7 +30,7 @@ void PingPlugin::sendPing()
 {
     NetworkPacket np(PACKET_TYPE_PING);
     bool success = sendPacket(np);
-    qCDebug(KDECONNECT_PLUGIN_PING) << "sendPing:" << success;
+    sonicDebug() << "sendPing:" << success;
 }
 
 void PingPlugin::sendPing(const QString &customMessage)
@@ -41,7 +40,7 @@ void PingPlugin::sendPing(const QString &customMessage)
         np.set(QStringLiteral("message"), customMessage);
     }
     bool success = sendPacket(np);
-    qCDebug(KDECONNECT_PLUGIN_PING) << "sendPing:" << success;
+    sonicDebug() << "sendPing:" << success;
 }
 
 QString PingPlugin::dbusPath() const

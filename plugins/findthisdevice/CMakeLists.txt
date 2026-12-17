@@ -7,8 +7,10 @@ ecm_add_qml_module(kdeconnect_findthisdevice_qmlhelper
 
 target_sources(kdeconnect_findthisdevice_qmlhelper PRIVATE findthisdevicehelper.cpp)
 
+kdeconnect_add_plugin_logging(kdeconnect_findthisdevice_qmlhelper findthisdevice.qml)
 target_link_libraries(kdeconnect_findthisdevice_qmlhelper PRIVATE
     Qt::Qml
+    Sonic::Logging
 )
 
 ecm_finalize_qml_module(kdeconnect_findthisdevice_qmlhelper DESTINATION ${KDE_INSTALL_QMLDIR})

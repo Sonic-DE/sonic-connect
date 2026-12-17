@@ -9,8 +9,8 @@
 #include <core/daemon.h>
 
 #include "abstractdigitizerimpl.h"
-#include "plugin_digitizer_debug.h"
 #include "toolevent.h"
+#include <Sonic/Logging/Log>
 
 #include <KLocalizedString>
 #include <KMessageBox>
@@ -43,8 +43,8 @@ void LinuxDigitizerImpl::startSession(int width, int height, int resolutionX, in
         endSession();
     }
 
-    qCDebug(KDECONNECT_PLUGIN_DIGITIZER) << "Starting a new drawing tablet session."
-                                         << "width:" << width << "height:" << height << "resolutionX:" << resolutionX << "resolutionY:" << resolutionY;
+    sonicDebug() << "Starting a new drawing tablet session."
+                 << "width:" << width << "height:" << height << "resolutionX:" << resolutionX << "resolutionY:" << resolutionY;
 
     m_dev = libevdev_new();
     libevdev_set_name(m_dev, device()->name().toUtf8().constData());
@@ -66,7 +66,7 @@ void LinuxDigitizerImpl::startSession(int width, int height, int resolutionX, in
     enableAbsCode(m_dev, ABS_PRESSURE, 0, 1023, 0);
 
     if (int err = libevdev_uinput_create_from_device(m_dev, LIBEVDEV_UINPUT_OPEN_MANAGED, &m_uinput) != 0) {
-        qCCritical(KDECONNECT_PLUGIN_DIGITIZER) << "Failed to create uinput device:" << strerror(-err);
+        sonicCritical() << "Failed to create uinput device:" << strerror(-err);
 
         Daemon::instance()->sendSimpleNotification(QStringLiteral("digitizerError"),
                                                    i18n("KDE Connect Error"),
@@ -75,12 +75,12 @@ void LinuxDigitizerImpl::startSession(int width, int height, int resolutionX, in
         return;
     }
 
-    qCDebug(KDECONNECT_PLUGIN_DIGITIZER) << "Started drawing tablet session successfully.";
+    sonicDebug() << "Started drawing tablet session successfully.";
 }
 
 void LinuxDigitizerImpl::endSession()
 {
-    qCDebug(KDECONNECT_PLUGIN_DIGITIZER) << "Ending drawing tablet session.";
+    sonicDebug() << "Ending drawing tablet session.";
 
     if (m_uinput != nullptr) {
         libevdev_uinput_destroy(m_uinput);
@@ -161,7 +161,7 @@ void LinuxDigitizerImpl::onToolEvent(ToolEvent event)
     }
 
     if (err != 0) {
-        qCCritical(KDECONNECT_PLUGIN_DIGITIZER) << "Failed to emit events:" << strerror(-err);
+        sonicCritical() << "Failed to emit events:" << strerror(-err);
 
         Daemon::instance()->sendSimpleNotification(
             QStringLiteral("digitizerError"),

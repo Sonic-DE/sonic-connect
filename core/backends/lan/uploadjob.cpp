@@ -8,9 +8,9 @@
 
 #include <KLocalizedString>
 
-#include "core_debug.h"
 #include "kdeconnectconfig.h"
 #include "lanlinkprovider.h"
+#include <Sonic/Logging/Log>
 #include <daemon.h>
 
 UploadJob::UploadJob(const NetworkPacket &networkPacket)
@@ -40,12 +40,12 @@ void UploadJob::start()
     }
 
     if (!m_input->open(QIODevice::ReadOnly)) {
-        qCWarning(KDECONNECT_CORE) << "error when opening the input to upload";
+        sonicWarning() << "error when opening the input to upload";
         return; // TODO: Handle error, clean up...
     }
 
     if (!m_socket) {
-        qCWarning(KDECONNECT_CORE) << "you must call setSocket() before calling start()";
+        sonicWarning() << "you must call setSocket() before calling start()";
         return;
     }
 

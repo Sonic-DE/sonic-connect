@@ -6,7 +6,6 @@
 
 #include "commandsmodel.h"
 
-#include <QDebug>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QUuid>

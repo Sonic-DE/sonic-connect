@@ -9,7 +9,7 @@
 #include "clipboardlistener.h"
 #include "core/daemon.h"
 #include "core/filetransferjob.h"
-#include "plugin_clipboard_debug.h"
+#include <Sonic/Logging/Log>
 
 #include <KPluginFactory>
 #include <QBuffer>
@@ -92,13 +92,13 @@ void ClipboardPlugin::sendClipboard(const QVariant &content)
         const qsizetype fileSize = ioFile->size();
         const qsizetype configSize = config()->getInt(QStringLiteral("maxClipboardFileSizeMB"), 50) * ONE_MB;
 
-        qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << fileSize << " " << configSize;
+        sonicDebug() << fileSize << " " << configSize;
 
         if (!QFileInfo(*ioFile).isFile()) {
-            qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "Could not open file " << url.toDisplayString();
+            sonicDebug() << "Could not open file " << url.toDisplayString();
             return;
         } else if (fileSize > configSize) {
-            qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "File exceeds the max clipboard file size " << url.toDisplayString();
+            sonicDebug() << "File exceeds the max clipboard file size " << url.toDisplayString();
             return;
         } else {
             np.setPayload(ioFile, ioFile->size());
@@ -116,7 +116,7 @@ void ClipboardPlugin::sendClipboard(const QVariant &content)
             const qsizetype configSize = config()->getInt(QStringLiteral("maxClipboardFileSizeMB"), 50) * ONE_MB;
 
             if (imageSize > configSize) {
-                qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "Image exceeds the max clipboard file size";
+                sonicDebug() << "Image exceeds the max clipboard file size";
                 return;
             }
 
@@ -127,7 +127,7 @@ void ClipboardPlugin::sendClipboard(const QVariant &content)
 
             sendPacket(np);
         } else {
-            qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "Could not copy clipboard image";
+            sonicDebug() << "Could not copy clipboard image";
         }
     } else {
         NetworkPacket np{PACKET_TYPE_CLIPBOARD};
@@ -162,7 +162,7 @@ void ClipboardPlugin::receivePacket(const NetworkPacket &np)
             const auto filename = np.get<QString>(QStringLiteral("filename"));
             const QString filePath = QDir::cleanPath(tmpDir.filePath(filename));
             if (!filePath.startsWith(tmpDir.path() + QStringLiteral("/"))) {
-                qCWarning(KDECONNECT_PLUGIN_CLIPBOARD) << "Directory traversal detected";
+                sonicWarning() << "Directory traversal detected";
                 return;
             }
             const QUrl destination = QUrl::fromLocalFile(filePath);
@@ -177,7 +177,7 @@ void ClipboardPlugin::receivePacket(const NetworkPacket &np)
 
             job->start();
         } else {
-            qCWarning(KDECONNECT_PLUGIN_CLIPBOARD) << "Ignoring file without payload or filename";
+            sonicWarning() << "Ignoring file without payload or filename";
         }
 
         return;
@@ -190,7 +190,7 @@ void ClipboardPlugin::receivePacket(const NetworkPacket &np)
         qint64 packetTime = np.get<qint64>(QStringLiteral("timestamp"));
         // If the packetTime is 0, it means the timestamp is unknown (so do nothing).
         if (packetTime == 0 || packetTime < ClipboardListener::instance()->updateTimestamp()) {
-            qCWarning(KDECONNECT_PLUGIN_CLIPBOARD) << "Ignoring clipboard without timestamp";
+            sonicWarning() << "Ignoring clipboard without timestamp";
             return;
         }
 

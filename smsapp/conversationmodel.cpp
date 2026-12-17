@@ -16,7 +16,7 @@
 #include "models/conversationmessage.h"
 #include "smshelper.h"
 
-#include "sms_conversation_debug.h"
+#include <Sonic/Logging/Log>
 
 ConversationModel::ConversationModel(QObject *parent)
     : QStandardItemModel(parent)
@@ -62,8 +62,8 @@ void ConversationModel::setDeviceId(const QString &deviceId)
     if (deviceId == m_deviceId)
         return;
 
-    qCDebug(KDECONNECT_SMS_CONVERSATION_MODEL) << "setDeviceId"
-                                               << "of" << this;
+    sonicDebug() << "setDeviceId"
+                 << "of" << this;
     if (m_conversationsInterface) {
         disconnect(m_conversationsInterface, &DeviceConversationsDbusInterface::conversationUpdated, this, &ConversationModel::handleConversationUpdate);
         disconnect(m_conversationsInterface, &DeviceConversationsDbusInterface::conversationCreated, this, &ConversationModel::handleConversationCreated);
@@ -81,8 +81,8 @@ void ConversationModel::setDeviceId(const QString &deviceId)
     m_thumbnailsProvider = ThumbnailsProvider::getInContextForObject(this);
     if (!m_thumbnailsProvider) {
         // This is very unlikely to fail, so if it does, we ought to log a scary error!
-        qCritical("Failed to load thumbnails provider, something didn't get initialised properly!");
-        qCritical("Thumbnails will not be shown.");
+        sonicCritical() << "Failed to load thumbnails provider, something didn't get initialised properly!";
+        sonicCritical() << "Thumbnails will not be shown.";
     }
 
     // Clear any previous thumbnails on device change, if we have a thumbnailsProvider
@@ -135,23 +135,23 @@ void ConversationModel::requestMessages(enum RequestMessageRole role)
         return;
     }
 
-    qCDebug(KDECONNECT_SMS_CONVERSATION_MODEL) << "RequestMessageRole: " << role;
+    sonicDebug() << "RequestMessageRole: " << role;
 
     const auto &numMessages = knownMessageIDs.size();
     bool fetchedEverything = !lastRequestedMessageIndex || numMessages > lastRequestedMessageIndex.value();
 
     if (fetchedEverything) {
         if (role == RequestMessageRole::UiTimer) {
-            qCDebug(KDECONNECT_SMS_CONVERSATION_MODEL) << "Nothing to be done for the " << role << " role";
+            sonicDebug() << "Nothing to be done for the " << role << " role";
             return;
         }
         this->lastRequestedMessageIndex = lastRequestedMessageIndex.value_or(-1) + requestBatchSize;
     } else {
         if (role == RequestMessageRole::UiPrefetch) {
-            qCDebug(KDECONNECT_SMS_CONVERSATION_MODEL) << "Waiting for messages, ignoring " << role << " prefetch";
+            sonicDebug() << "Waiting for messages, ignoring " << role << " prefetch";
             return;
         } else if (role == RequestMessageRole::FetchMore) {
-            qCDebug(KDECONNECT_SMS_CONVERSATION_MODEL) << "Waiting for messages but adding +1 anyway";
+            sonicDebug() << "Waiting for messages but adding +1 anyway";
             this->lastRequestedMessageIndex = lastRequestedMessageIndex.value_or(-1) + 1;
         }
     }
@@ -161,10 +161,10 @@ void ConversationModel::requestMessages(enum RequestMessageRole role)
         // because there are no more messages, or for some other reason.
         // This check is mainly to avoid any potential overflows
         this->lastRequestedMessageIndex = maxRequestBatchSize;
-        qCDebug(KDECONNECT_SMS_CONVERSATION_MODEL) << "Reached a maximum number of pending messages";
+        sonicDebug() << "Reached a maximum number of pending messages";
     }
 
-    qCDebug(KDECONNECT_SMS_CONVERSATION_MODEL) << "Fetching from:" << numMessages << " to: " << this->lastRequestedMessageIndex.value() + 1;
+    sonicDebug() << "Fetching from:" << numMessages << " to: " << this->lastRequestedMessageIndex.value() + 1;
     m_conversationsInterface->requestConversation(m_threadId, numMessages, this->lastRequestedMessageIndex.value() + 1);
 }
 
@@ -174,13 +174,12 @@ void ConversationModel::createRowFromMessage(const ConversationMessage &message)
         // Because of the asynchronous nature of the current implementation of this model, if the
         // user clicks quickly between threads or for some other reason a message comes when we're
         // not expecting it, we should not display it in the wrong place
-        qCDebug(KDECONNECT_SMS_CONVERSATION_MODEL) << "Got a message for a thread" << message.threadID() << "but we are currently viewing" << m_threadId
-                                                   << "Discarding.";
+        sonicDebug() << "Got a message for a thread" << message.threadID() << "but we are currently viewing" << m_threadId << "Discarding.";
         return;
     }
 
     if (knownMessageIDs.contains(message.uID())) {
-        qCDebug(KDECONNECT_SMS_CONVERSATION_MODEL) << "Ignoring duplicate message with ID" << message.uID();
+        sonicDebug() << "Ignoring duplicate message with ID" << message.uID();
         return;
     }
 
@@ -188,7 +187,7 @@ void ConversationModel::createRowFromMessage(const ConversationMessage &message)
     if (!message.addresses().isEmpty()) {
         sender = message.addresses().first();
     } else {
-        qCDebug(KDECONNECT_SMS_CONVERSATION_MODEL) << "Conversation with ID " << message.threadID() << " did not have any addresses";
+        sonicDebug() << "Conversation with ID " << message.threadID() << " did not have any addresses";
     }
 
     QString senderName = message.isIncoming() ? SmsHelper::getTitleForAddresses({sender}) : QString();
@@ -231,7 +230,7 @@ void ConversationModel::createRowFromMessage(const ConversationMessage &message)
     // With the current design of the system, this should never happen, but if somehow it does,
     // the event won't cause any issues
     if (!lastRequestedMessageIndex || knownMessageIDs.size() > lastRequestedMessageIndex.value() + 1) {
-        qCDebug(KDECONNECT_SMS_CONVERSATION_MODEL) << "More messages arrived then requested";
+        sonicDebug() << "More messages arrived then requested";
         lastRequestedMessageIndex = knownMessageIDs.size() - 1;
     }
 
@@ -251,7 +250,7 @@ void ConversationModel::handleConversationUpdate(const QDBusVariant &msg)
 
     if (message.threadID() != m_threadId) {
         // If a conversation which we are not currently viewing was updated, discard the information
-        qCDebug(KDECONNECT_SMS_CONVERSATION_MODEL) << "Saw update for thread" << message.threadID() << "but we are currently viewing" << m_threadId;
+        sonicDebug() << "Saw update for thread" << message.threadID() << "but we are currently viewing" << m_threadId;
         return;
     }
     createRowFromMessage(message);

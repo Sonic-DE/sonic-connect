@@ -21,7 +21,7 @@
 #include <core/networkpacket.h>
 #include <core/openconfig.h>
 
-#include "plugin_runcommand_debug.h"
+#include <Sonic/Logging/Log>
 
 #define PACKET_TYPE_RUNCOMMAND QStringLiteral("kdeconnect.runcommand")
 
@@ -54,10 +54,10 @@ void RunCommandPlugin::receivePacket(const NetworkPacket &np)
         QString key = np.get<QString>(QStringLiteral("key"));
         QJsonValue value = commands[key];
         if (value == QJsonValue::Undefined) {
-            qCWarning(KDECONNECT_PLUGIN_RUNCOMMAND) << key << "is not a configured command";
+            sonicWarning() << key << "is not a configured command";
         }
         const QJsonObject commandJson = value.toObject();
-        qCDebug(KDECONNECT_PLUGIN_RUNCOMMAND) << "Running:" << COMMAND << ARGS << commandJson[QStringLiteral("command")].toString();
+        sonicDebug() << "Running:" << COMMAND << ARGS << commandJson[QStringLiteral("command")].toString();
         QProcess::startDetached(QStringLiteral(COMMAND), QStringList{QStringLiteral(ARGS), commandJson[QStringLiteral("command")].toString()});
     } else if (np.has(QStringLiteral("setup"))) {
         OpenConfig oc;

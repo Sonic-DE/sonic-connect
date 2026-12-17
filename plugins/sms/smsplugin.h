@@ -131,8 +131,6 @@
  */
 #define PACKET_TYPE_SMS_ATTACHMENT_FILE QStringLiteral("kdeconnect.sms.attachment_file")
 
-Q_DECLARE_LOGGING_CATEGORY(KDECONNECT_PLUGIN_SMS)
-
 class SmsPlugin : public KdeConnectPlugin
 {
     Q_OBJECT

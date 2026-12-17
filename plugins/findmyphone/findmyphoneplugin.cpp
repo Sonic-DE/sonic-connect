@@ -8,7 +8,6 @@
 #include "findmyphoneplugin.h"
 
 #include <QDBusConnection>
-#include <QDebug>
 
 #include <KPluginFactory>
 

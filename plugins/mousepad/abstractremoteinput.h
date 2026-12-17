@@ -6,10 +6,8 @@
 
 #pragma once
 
-#include <QLoggingCategory>
 #include <QObject>
 
-#include "plugin_mousepad_debug.h"
 #include <core/networkpacket.h>
 
 class AbstractRemoteInput : public QObject

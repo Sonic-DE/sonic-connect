@@ -10,9 +10,12 @@
 #include <QSocketNotifier>
 #include <QStandardPaths>
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 #include "core/backends/lan/mdnsh_wrapper.h"
 #include "kdeconnect-version.h"
+
+SONIC_LOGGING_COMPONENT("org.sonicde.connect.mdns.test")
 
 class TestMdns : public QObject
 {

@@ -9,6 +9,7 @@
 #include "conversationsdbusinterface.h"
 
 #include <QObject>
+#include <Sonic/Logging/Log>
 
 RequestConversationWorker::RequestConversationWorker(const qint64 &conversationID, int start, int end, ConversationsDbusInterface *interface)
     : // QObject(interface)
@@ -37,7 +38,7 @@ void RequestConversationWorker::handleRequestConversation()
         // here: falling through into replyForConversation() does
         // `conversation.crbegin() + start` on an empty QList, which is UB and
         // segfaults inside QVariant::fromValue when *it is dereferenced.
-        qCWarning(KDECONNECT_CONVERSATIONS) << "Got a conversationID for a conversation with no messages!" << conversationID;
+        sonicWarning() << "Got a conversationID for a conversation with no messages!" << conversationID;
         Q_EMIT finished();
         return;
     }

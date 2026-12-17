@@ -10,14 +10,13 @@
 #include <KPluginFactory>
 
 #include <QDBusConnection>
-#include <QDebug>
 #include <QQmlError>
 #include <QQuickItem>
 #include <QQuickView>
 #include <QtGlobal>
 
-#include "plugin_presenter_debug.h"
 #include <QScreen>
+#include <Sonic/Logging/Log>
 #include <core/daemon.h>
 #include <core/device.h>
 
@@ -42,7 +41,7 @@ public:
 
         const auto ourErrors = errors();
         for (const auto &error : ourErrors) {
-            qCWarning(KDECONNECT_PLUGIN_PRESENTER) << "error" << error.description() << error.url() << error.line() << error.column();
+            sonicWarning() << "error" << error.description() << error.url() << error.line() << error.column();
         }
     }
 

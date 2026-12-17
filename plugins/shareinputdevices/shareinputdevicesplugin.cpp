@@ -6,7 +6,8 @@
 #include "shareinputdevicesplugin.h"
 
 #include "inputcapturesession.h"
-#include "plugin_shareinputdevices_debug.h"
+
+#include <Sonic/Logging/Log>
 
 #include <core/daemon.h>
 #include <core/device.h>
@@ -90,19 +91,18 @@ ShareInputDevicesPlugin::ShareInputDevicesPlugin(QObject *parent, const QVariant
         sendPacket(packet);
     });
     connect(m_inputCaptureSession, &InputCaptureSession::scrollDelta, this, [this](double x, double y) {
-        qDebug() << "scrollDelta" << x << y;
+        sonicDebug() << "scrollDelta" << x << y;
         // scrollDirection in kdeconnect is inverted compared to what we get here
         NetworkPacket packet(PACKET_TYPE_MOUSEPAD_REQUEST, {{u"scroll"_s, true}, {u"dx"_s, x}, {u"dy"_s, y}});
         sendPacket(packet);
     });
     connect(m_inputCaptureSession, &InputCaptureSession::scrollDiscrete, this, [this](int x, int y) {
-        qDebug() << "scolldiscrete" << x << y;
+        sonicDebug() << "scolldiscrete" << x << y;
         constexpr auto anglePer120Step = 15 / 120.0;
         NetworkPacket packet(PACKET_TYPE_MOUSEPAD_REQUEST, {{u"scroll"_s, true}, {u"dx"_s, x * anglePer120Step}, {u"dy"_s, -y * anglePer120Step}});
         sendPacket(packet);
     });
     connect(m_inputCaptureSession, &InputCaptureSession::key, this, [this](Qt::Key key, Qt::KeyboardModifiers modifiers, const QString &text) {
-        qDebug() << "sending key" << text << modifiers << specialKeysMap.value(key);
         NetworkPacket packet(PACKET_TYPE_MOUSEPAD_REQUEST,
                              {
                                  {u"key"_s, text},

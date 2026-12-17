@@ -33,10 +33,14 @@
 #include "models/devicesmodel.h"
 #include "models/devicessortproxymodel.h"
 
+#include <Sonic/Logging/Logging>
+
 #include <dbushelper.h>
 
 #include "indicatorhelper.h"
 #include "openconfig.h"
+
+SONIC_LOGGING_COMPONENT("org.sonicde.connect.indicator")
 
 int main(int argc, char **argv)
 {
@@ -48,6 +52,7 @@ int main(int argc, char **argv)
     }
 #endif
 
+    Sonic::Logging::install();
     QApplication app(argc, argv);
 
     IndicatorHelper helper;

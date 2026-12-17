@@ -72,12 +72,6 @@ set_property(TARGET kdeconnectdbusinterfaces PROPERTY POSITION_INDEPENDENT_CODE 
 
 target_sources(kdeconnectdbusinterfaces PRIVATE ${dbusinterfaces_SRC})
 
-ecm_qt_declare_logging_category(kdeconnectdbusinterfaces
-    HEADER dbusinterfaces_debug.h
-    IDENTIFIER KDECONNECT_DBUSINTERFACES CATEGORY_NAME kdeconnect.dbusinterfaces
-    EXPORT kdeconnect-kde DESCRIPTION "kdeconnect (dbus interfaces)")
-
-
 set_target_properties(kdeconnectdbusinterfaces PROPERTIES
     VERSION ${KDECONNECT_VERSION}
     SOVERSION ${KDECONNECT_VERSION_MAJOR}
@@ -88,6 +82,8 @@ generate_export_header(kdeconnectdbusinterfaces EXPORT_FILE_NAME ${CMAKE_CURRENT
 target_link_libraries(kdeconnectdbusinterfaces
 LINK_PUBLIC
     Qt::DBus
+LINK_PRIVATE
+    Sonic::Logging
 )
 
 qt_extract_metatypes(kdeconnectdbusinterfaces)

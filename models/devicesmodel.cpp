@@ -5,7 +5,7 @@
  */
 
 #include "devicesmodel.h"
-#include "models_debug.h"
+#include <Sonic/Logging/Log>
 
 #include <KLocalizedString>
 
@@ -103,7 +103,7 @@ void DevicesModel::deviceUpdated(const QString &id)
         // kdeconnect's plasmoid is still running.
         // Another reason for this branch is that we removed the device previously
         // because of the filter settings.
-        qCDebug(KDECONNECT_MODELS) << "Adding missing or previously removed device" << id;
+        sonicDebug() << "Adding missing or previously removed device" << id;
         deviceAdded(id);
     } else {
         DeviceDbusInterface *dev = getDevice(row);
@@ -111,7 +111,7 @@ void DevicesModel::deviceUpdated(const QString &id)
             beginRemoveRows(QModelIndex(), row, row);
             delete m_deviceList.takeAt(row);
             endRemoveRows();
-            qCDebug(KDECONNECT_MODELS) << "Removed changed device " << id;
+            sonicDebug() << "Removed changed device " << id;
         } else {
             const QModelIndex idx = index(row);
             Q_EMIT dataChanged(idx, idx);
@@ -137,7 +137,7 @@ void DevicesModel::refreshDeviceList()
 {
     if (!m_dbusInterface->isValid()) {
         clearDevices();
-        qCWarning(KDECONNECT_MODELS) << "dbus interface not valid";
+        sonicWarning() << "dbus interface not valid";
         return;
     }
 
@@ -156,7 +156,7 @@ void DevicesModel::receivedDeviceList(QDBusPendingCallWatcher *watcher)
     clearDevices();
     QDBusPendingReply<QStringList> pendingDeviceIds = *watcher;
     if (pendingDeviceIds.isError()) {
-        qCWarning(KDECONNECT_MODELS) << "error while refreshing device list" << pendingDeviceIds.error().message();
+        sonicWarning() << "error while refreshing device list" << pendingDeviceIds.error().message();
         return;
     }
 

@@ -7,7 +7,7 @@
 #include "macosremoteinput.h"
 
 #include <QCursor>
-#include <QDebug>
+#include <Sonic/Logging/Log>
 
 #include <CoreGraphics/CGEvent.h>
 #include <Carbon/Carbon.h>
@@ -55,7 +55,7 @@ MacOSRemoteInput::MacOSRemoteInput(QObject* parent)
     // Ask user to enable accessibility API
     NSDictionary *options = @{(id)kAXTrustedCheckOptionPrompt: @YES};
     if (!AXIsProcessTrustedWithOptions((CFDictionaryRef)options)) {
-        qWarning() << "kdeconnectd is not set as a trusted accessibility, mousepad and keyboard will not work";
+        sonicWarning() << "kdeconnectd is not set as a trusted accessibility, mousepad and keyboard will not work";
     }
 }
 

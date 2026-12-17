@@ -11,10 +11,9 @@
 
 #include <KLocalizedString>
 
-#include <QDebug>
 #include <QtPlugin>
 
-#include "kdeconnectkio_debug.h"
+#include <Sonic/Logging/Log>
 
 class KIOPluginForMetaData : public QObject
 {
@@ -93,7 +92,7 @@ template<typename T>
 KIO::WorkerResult handleDBusError(QDBusReply<T> &reply)
 {
     if (!reply.isValid()) {
-        qCDebug(KDECONNECT_KIO) << "Error in DBus request:" << reply.error();
+        sonicDebug() << "Error in DBus request:" << reply.error();
         return KIO::WorkerResult::fail(toKioError(reply.error().type()), reply.error().message());
     }
     return KIO::WorkerResult::pass();
@@ -144,7 +143,7 @@ bool KioKdeconnect::rewriteUrl(const QUrl &url, QUrl &newUrl)
 
     const auto directoriesReply = interface.getDirectories();
     if (directoriesReply.isValid()) {
-        qCDebug(KDECONNECT_KIO) << "Error in DBus request:" << directoriesReply.error();
+        sonicDebug() << "Error in DBus request:" << directoriesReply.error();
         return false;
     }
 
@@ -255,7 +254,7 @@ KIO::WorkerResult KioKdeconnect::listDevice(const QString &device)
 {
     infoMessage(i18n("Accessing device…"));
 
-    qCDebug(KDECONNECT_KIO) << "ListDevice" << device;
+    sonicDebug() << "ListDevice" << device;
 
     SftpDbusInterface interface(device);
 
@@ -286,7 +285,7 @@ KIO::WorkerResult KioKdeconnect::listDevice(const QString &device)
     // If there is only a single storage location, redirect into it.
     if (urls.size() == 1) {
         const QUrl storageUrl(QStringLiteral("kdeconnect://%1/%2/").arg(device, urls.begin().value().toString()));
-        qCDebug(KDECONNECT_KIO) << "Single storage found on" << device << "redirecting to" << storageUrl;
+        sonicDebug() << "Single storage found on" << device << "redirecting to" << storageUrl;
         redirection(storageUrl);
         return KIO::WorkerResult::pass();
     }
@@ -325,7 +324,7 @@ KIO::WorkerResult KioKdeconnect::listDevice(const QString &device)
 
 KIO::WorkerResult KioKdeconnect::listDir(const QUrl &url)
 {
-    qCDebug(KDECONNECT_KIO) << "Listing..." << url;
+    sonicDebug() << "Listing..." << url;
 
     if (!m_dbusInterface->isValid()) {
         return KIO::WorkerResult::fail(KIO::Error::ERR_WORKER_DEFINED, i18n("Could not contact background service."));
@@ -346,7 +345,7 @@ KIO::WorkerResult KioKdeconnect::listDir(const QUrl &url)
 
 KIO::WorkerResult KioKdeconnect::stat(const QUrl &url)
 {
-    qCDebug(KDECONNECT_KIO) << "Stat:" << url;
+    sonicDebug() << "Stat:" << url;
 
     const KdeConnectUrl kurl(url);
     const QString currentDevice = kurl.deviceId();
@@ -398,7 +397,7 @@ KIO::WorkerResult KioKdeconnect::stat(const QUrl &url)
 
 KIO::WorkerResult KioKdeconnect::get(const QUrl &url)
 {
-    qCDebug(KDECONNECT_KIO) << "Get:" << url;
+    sonicDebug() << "Get:" << url;
 
     const KdeConnectUrl kurl(url);
     if (!kurl.deviceId().isEmpty() && !kurl.storageDirectory().isEmpty()) {

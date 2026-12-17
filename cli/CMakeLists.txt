@@ -11,6 +11,7 @@ target_link_libraries(kdeconnect-cli
     KF6::CoreAddons
     KF6::I18n
     KF6::Crash
+    Sonic::Logging
 )
 
 install(TARGETS kdeconnect-cli ${KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS} RUNTIME DESTINATION ${KDECONNECT_RUNTIME_DESTINATION})

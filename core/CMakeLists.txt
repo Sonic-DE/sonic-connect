@@ -34,15 +34,9 @@ target_sources(kdeconnectcore PRIVATE
     daemon.cpp
     device.cpp
     sslhelper.cpp
-    core_debug.cpp
     notificationserverinfo.cpp
     openconfig.cpp
 )
-ecm_qt_declare_logging_category(kdeconnectcore
-    HEADER kdeconnect_debug.h
-    IDENTIFIER KDECONNECT_CORE CATEGORY_NAME kdeconnect.core
-    EXPORT kdeconnect-kde DESCRIPTION "kdeconnect (core)")
-
 
 target_include_directories(kdeconnectcore PUBLIC ${PROJECT_SOURCE_DIR})
 
@@ -59,6 +53,7 @@ PRIVATE
     Qt::DBus
     KF6::I18n
     KF6::ConfigCore
+    Sonic::Logging
 )
 
 if(WIN32)

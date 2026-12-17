@@ -6,7 +6,7 @@
 
 #include "mdnsh_wrapper.h"
 
-#include "core_debug.h"
+#include <Sonic/Logging/Log>
 
 #include "mdns.h"
 
@@ -103,7 +103,7 @@ static int query_callback(int sock,
     Q_UNUSED(name_offset);
     Q_UNUSED(name_length);
 
-    // qCDebug(KDECONNECT_CORE) << "Received DNS record of type" << recordTypeToStr(record_type) << "from socket" << sock << "with type" <<
+    // sonicDebug() << "Received DNS record of type" << recordTypeToStr(record_type) << "from socket" << sock << "with type" <<
     // entryTypeToStr(entry_type);
 
     Discoverer::MdnsService *discoveredService = (Discoverer::MdnsService *)user_data;
@@ -159,7 +159,7 @@ void Discoverer::startDiscovering(const QString &serviceType)
 {
     int num_sockets = listenForQueryResponses();
     if (num_sockets <= 0) {
-        qCWarning(KDECONNECT_CORE) << "Failed to open any MDNS server sockets";
+        sonicWarning() << "Failed to open any MDNS server sockets";
         return;
     }
     sendQuery(serviceType);
@@ -172,7 +172,7 @@ void Discoverer::stopDiscovering()
 
 void Discoverer::stopListeningForQueryResponses()
 {
-    qCDebug(KDECONNECT_CORE) << "Closing" << responseSocketNotifiers.size() << "sockets";
+    sonicDebug() << "Closing" << responseSocketNotifiers.size() << "sockets";
     for (QSocketNotifier *socketNotifier : std::as_const(responseSocketNotifiers)) {
         mdns_socket_close(socketNotifier->socket());
         delete socketNotifier;
@@ -192,22 +192,22 @@ int Discoverer::listenForQueryResponses()
         for (const QNetworkAddressEntry &ifaceAddress : iface.addressEntries()) {
             QHostAddress sourceAddress = ifaceAddress.ip();
             if (sourceAddress.protocol() == QAbstractSocket::IPv4Protocol && sourceAddress != QHostAddress::LocalHost) {
-                qCDebug(KDECONNECT_CORE) << "Opening socket for address" << sourceAddress;
+                sonicDebug() << "Opening socket for address" << sourceAddress;
                 struct sockaddr_in saddr = qHostAddressToSockaddr(sourceAddress);
                 int socket = mdns_socket_open_ipv4(&saddr);
                 if (socket >= 0) {
                     sockets.append(socket);
                 } else {
-                    qCDebug(KDECONNECT_CORE) << "Couldn't open socket";
+                    sonicDebug() << "Couldn't open socket";
                 }
             } else if (sourceAddress.protocol() == QAbstractSocket::IPv6Protocol && sourceAddress != QHostAddress::LocalHostIPv6) {
-                qCDebug(KDECONNECT_CORE) << "Opening socket for address6" << sourceAddress;
+                sonicDebug() << "Opening socket for address6" << sourceAddress;
                 struct sockaddr_in6 saddr = qHostAddressToSockaddr6(sourceAddress);
                 int socket = mdns_socket_open_ipv6(&saddr);
                 if (socket >= 0) {
                     sockets.append(socket);
                 } else {
-                    qCDebug(KDECONNECT_CORE) << "Couldn't open socket";
+                    sonicDebug() << "Couldn't open socket";
                 }
             }
         }
@@ -223,7 +223,7 @@ int Discoverer::listenForQueryResponses()
             size_t num_records = mdns_query_recv(socket, buffer, sizeof(buffer), query_callback, (void *)&discoveredService, 0);
             Q_UNUSED(num_records);
 
-            // qCDebug(KDECONNECT_CORE) << "Discovered service" << discoveredService.name << "at" << discoveredService.address << "in" <<  num_records <<
+            // sonicDebug() << "Discovered service" << discoveredService.name << "at" << discoveredService.address << "in" <<  num_records <<
             // "records via socket" << socket;
 
             Q_EMIT serviceFound(discoveredService);
@@ -231,14 +231,14 @@ int Discoverer::listenForQueryResponses()
         responseSocketNotifiers.append(socketNotifier);
     }
 
-    qCDebug(KDECONNECT_CORE) << "Opened" << sockets.size() << "sockets to listen for MDNS query responses";
+    sonicDebug() << "Opened" << sockets.size() << "sockets to listen for MDNS query responses";
 
     return sockets.size();
 }
 
 void Discoverer::sendQuery(const QString &serviceType)
 {
-    qCDebug(KDECONNECT_CORE) << "Sending MDNS query for service" << serviceType;
+    sonicDebug() << "Sending MDNS query for service" << serviceType;
 
     mdns_query_t query;
     QByteArray serviceTypeBytes = serviceType.toLatin1();
@@ -249,10 +249,10 @@ void Discoverer::sendQuery(const QString &serviceType)
     static char buffer[2048];
     for (QSocketNotifier *socketNotifier : std::as_const(responseSocketNotifiers)) {
         int socket = socketNotifier->socket();
-        qCDebug(KDECONNECT_CORE) << "Sending mDNS query via socket" << socket;
+        sonicDebug() << "Sending mDNS query via socket" << socket;
         int ret = mdns_multiquery_send(socket, &query, 1, buffer, sizeof(buffer), 0);
         if (ret < 0) {
-            qCWarning(KDECONNECT_CORE) << "Failed to send mDNS query:" << strerror(errno);
+            sonicWarning() << "Failed to send mDNS query:" << strerror(errno);
         }
     }
 }
@@ -292,7 +292,7 @@ static QHostAddress findBestAddressMatchV4(const QVector<QHostAddress> &hostAddr
         return hostAddresses[0];
     }
 
-    // qDebug() << "I have more than one IP address:" << hostAddresses << "- Finding best match for source IP:" << otherIp;
+    // sonicDebug() << "I have more than one IP address:" << hostAddresses << "- Finding best match for source IP:" << otherIp;
 
     QHostAddress matchingIp = hostAddresses[0];
     int matchingBits = -1;
@@ -308,7 +308,7 @@ static QHostAddress findBestAddressMatchV4(const QVector<QHostAddress> &hostAddr
         }
     }
 
-    // qDebug() << "Found match:" << matchingIp;
+    // sonicDebug() << "Found match:" << matchingIp;
 
     return matchingIp;
 }
@@ -576,7 +576,7 @@ static int service_callback(int sock,
         }
     } // else request is not for me
     if (ret < 0) {
-        qCWarning(KDECONNECT_CORE) << "Error sending MDNS query response";
+        sonicWarning() << "Error sending MDNS query response";
     }
     return ret;
 }
@@ -692,7 +692,7 @@ void Announcer::detectHostAddresses()
             continue;
         }
         if (isVirtualInterface(iface)) {
-            qCDebug(KDECONNECT_CORE) << "Skipping virtual interface for mDNS announce:" << iface.name();
+            sonicDebug() << "Skipping virtual interface for mDNS announce:" << iface.name();
             continue;
         }
         for (const QNetworkAddressEntry &ifaceAddress : iface.addressEntries()) {
@@ -710,7 +710,7 @@ void Announcer::startAnnouncing()
 {
     int num_sockets = listenForQueries();
     if (num_sockets <= 0) {
-        qCWarning(KDECONNECT_CORE) << "Failed to open any MDNS client sockets";
+        sonicWarning() << "Failed to open any MDNS client sockets";
         return;
     }
     sendMulticastAnnounce(false);
@@ -749,13 +749,13 @@ void Announcer::sendMulticastAnnounce(bool isGoodbye)
 
     static char buffer[2048];
     if (isGoodbye) {
-        qCDebug(KDECONNECT_CORE) << "Sending goodbye";
+        sonicDebug() << "Sending goodbye";
         if (socketNotifier)
             mdns_goodbye_multicast(socketNotifier->socket(), buffer, sizeof(buffer), ptr_record, nullptr, 0, additional.constData(), additional.length());
         if (socketNotifierV6)
             mdns_goodbye_multicast(socketNotifierV6->socket(), buffer, sizeof(buffer), ptr_record, nullptr, 0, additional.constData(), additional.length());
     } else {
-        qCDebug(KDECONNECT_CORE) << "Sending announce";
+        sonicDebug() << "Sending announce";
         if (socketNotifier)
             mdns_announce_multicast(socketNotifier->socket(), buffer, sizeof(buffer), ptr_record, nullptr, 0, additional.constData(), additional.length());
         if (socketNotifierV6)

@@ -6,7 +6,7 @@
 
 #include "kdeconnectplugin.h"
 
-#include "core_debug.h"
+#include <Sonic/Logging/Log>
 
 struct KdeConnectPluginPrivate {
     Device *m_device;
@@ -56,11 +56,10 @@ Device const *KdeConnectPlugin::device() const
 bool KdeConnectPlugin::sendPacket(NetworkPacket &np) const
 {
     if (!d->m_outgoingCapabilties.contains(np.type())) {
-        qCWarning(KDECONNECT_CORE) << metaObject()->className() << "tried to send an unsupported packet type" << np.type()
-                                   << ". Supported:" << d->m_outgoingCapabilties;
+        sonicWarning() << metaObject()->className() << "tried to send an unsupported packet type" << np.type() << ". Supported:" << d->m_outgoingCapabilties;
         return false;
     }
-    //     qCWarning(KDECONNECT_CORE) << metaObject()->className() << "sends" << np.type() << ". Supported:" << d->mOutgoingTypes;
+    //     sonicWarning() << metaObject()->className() << "sends" << np.type() << ". Supported:" << d->mOutgoingTypes;
     return d->m_device->sendPacket(np);
 }
 
@@ -71,7 +70,7 @@ QString KdeConnectPlugin::dbusPath() const
 
 void KdeConnectPlugin::receivePacket(const NetworkPacket &np)
 {
-    qCWarning(KDECONNECT_CORE) << metaObject()->className() << "received a packet of type" << np.type() << "but doesn't implement receivePacket";
+    sonicWarning() << metaObject()->className() << "received a packet of type" << np.type() << "but doesn't implement receivePacket";
 }
 QString KdeConnectPlugin::iconName() const
 {

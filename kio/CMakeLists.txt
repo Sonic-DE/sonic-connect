@@ -3,11 +3,7 @@ add_definitions(-DTRANSLATION_DOMAIN="kdeconnect-kio")
 kcoreaddons_add_plugin(kio_kdeconnect SOURCES kiokdeconnect.cpp INSTALL_NAMESPACE "kf6/kio")
 
 set_target_properties(kio_kdeconnect PROPERTIES OUTPUT_NAME "kdeconnect")
-ecm_qt_declare_logging_category(kio_kdeconnect
-    HEADER kdeconnectkio_debug.h
-    IDENTIFIER KDECONNECT_KIO CATEGORY_NAME kdeconnect.kio
-    EXPORT kdeconnect-kde DESCRIPTION "kdeconnect (kio)")
-
+kdeconnect_add_plugin_logging(kio_kdeconnect kio)
 
 target_link_libraries(kio_kdeconnect
     kdeconnectdbusinterfaces
@@ -16,6 +12,7 @@ target_link_libraries(kio_kdeconnect
     Qt::Network
     KF6::KIOCore
     KF6::I18n
+    Sonic::Logging
 )
 
 install(FILES kdeconnect-network.desktop  DESTINATION ${KDE_INSTALL_DATADIR}/remoteview)

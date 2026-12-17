@@ -23,8 +23,6 @@
 class KdeConnectPlugin;
 class Device;
 
-Q_DECLARE_LOGGING_CATEGORY(KDECONNECT_CONVERSATIONS)
-
 // There is some amount of overhead and delay to making a request, so make sure to request at least a few
 #define MIN_NUMBER_TO_REQUEST 25
 // Some low-water mark after which we want to fill the cache

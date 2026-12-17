@@ -15,7 +15,7 @@
 #include <core/device.h>
 #include <core/kdeconnectplugin.h>
 
-#include "kdeconnect_conversations_debug.h"
+#include <Sonic/Logging/Log>
 
 ConversationsDbusInterface::ConversationsDbusInterface(KdeConnectPlugin *plugin)
     : QDBusAbstractAdaptor(const_cast<Device *>(plugin->device()))
@@ -46,7 +46,7 @@ QVariantList ConversationsDbusInterface::activeConversations()
         if (conversation.isEmpty()) {
             // This should really never happen because we create a conversation at the same time
             // as adding a message, but better safe than sorry
-            qCWarning(KDECONNECT_CONVERSATIONS) << "Conversation with ID" << it.key() << "is unexpectedly empty";
+            sonicWarning() << "Conversation with ID" << it.key() << "is unexpectedly empty";
             break;
         }
         const QVariant &message = QVariant::fromValue<ConversationMessage>(*conversation.crbegin());
@@ -59,14 +59,14 @@ QVariantList ConversationsDbusInterface::activeConversations()
 void ConversationsDbusInterface::requestConversation(const qint64 &conversationID, int start, int end)
 {
     if (start < 0 || end < 0) {
-        qCWarning(KDECONNECT_CONVERSATIONS) << "requestConversation"
-                                            << "Start and end must be >= 0";
+        sonicWarning() << "requestConversation"
+                       << "Start and end must be >= 0";
         return;
     }
 
     if (end - start < 0) {
-        qCWarning(KDECONNECT_CONVERSATIONS) << "requestConversation"
-                                            << "Start must be before end";
+        sonicWarning() << "requestConversation"
+                       << "Start must be before end";
         return;
     }
 
@@ -146,7 +146,7 @@ void ConversationsDbusInterface::updateConversation(const qint64 &conversationID
     // alongside an existing request; only the first thread initiates the fetch.
     waitingForMessagesLock.lockForRead();
     if (conversationsWaitingForMessages.contains(conversationID)) {
-        qCDebug(KDECONNECT_CONVERSATIONS) << "Joining existing wait for conversationID" << conversationID;
+        sonicDebug() << "Joining existing wait for conversationID" << conversationID;
         while (conversationsWaitingForMessages.contains(conversationID)) {
             waitingForMessages.wait(&waitingForMessagesLock);
         }
@@ -168,7 +168,7 @@ void ConversationsDbusInterface::updateConversation(const qint64 &conversationID
         return;
     }
 
-    qCDebug(KDECONNECT_CONVERSATIONS) << "Requesting conversation with ID" << conversationID << "from remote";
+    sonicDebug() << "Requesting conversation with ID" << conversationID << "from remote";
     conversationsWaitingForMessages.insert(conversationID);
 
     // Request a window of messages
@@ -223,7 +223,7 @@ void ConversationsDbusInterface::replyToConversation(const qint64 &conversationI
     // still deliver the phone's response via addMessages(). Using QThread::create
     // here (rather than the QObject+moveToThread pattern of RequestConversationWorker)
     // because this is a one-shot task that does not need to signal results back.
-    qCWarning(KDECONNECT_CONVERSATIONS) << "Conversation" << conversationID << "not in cache, requesting from phone";
+    sonicWarning() << "Conversation" << conversationID << "not in cache, requesting from phone";
 
     QThread *thread = QThread::create([this, conversationID, message, attachmentUrls]() {
         // Retry a few times as a safety net in case the phone responds before
@@ -235,7 +235,7 @@ void ConversationsDbusInterface::replyToConversation(const qint64 &conversationI
 
         const auto updatedMessages = m_conversations[conversationID];
         if (updatedMessages.isEmpty()) {
-            qCWarning(KDECONNECT_CONVERSATIONS) << "Conversation" << conversationID << "still empty after requesting from phone, cannot send";
+            sonicWarning() << "Conversation" << conversationID << "still empty after requesting from phone, cannot send";
             return;
         }
 

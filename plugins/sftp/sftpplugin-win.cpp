@@ -5,7 +5,6 @@
  */
 #include "sftpplugin-win.h"
 
-#include <QDebug>
 #include <QDesktopServices>
 #include <QDir>
 #include <QMessageBox>
@@ -16,7 +15,7 @@
 #include <KPluginFactory>
 
 #include "daemon.h"
-#include "plugin_sftp_debug.h"
+#include <Sonic/Logging/Log>
 
 K_PLUGIN_CLASS_WITH_JSON(SftpPlugin, "kdeconnect_sftp.json")
 
@@ -37,7 +36,7 @@ void SftpPlugin::receivePacket(const NetworkPacket &np)
 {
     if (np.has(QStringLiteral("errorMessage"))) {
         QString message = np.get<QString>(QStringLiteral("errorMessage"));
-        qCWarning(KDECONNECT_PLUGIN_SFTP) << message;
+        sonicWarning() << message;
         Daemon::instance()->reportError(device()->name(), message);
         return;
     }
@@ -46,7 +45,7 @@ void SftpPlugin::receivePacket(const NetworkPacket &np)
     const QStringList receivedFieldsList = np.body().keys();
     const QSet<QString> receivedFields(receivedFieldsList.begin(), receivedFieldsList.end());
     if (!(expectedFields - receivedFields).isEmpty()) {
-        qCWarning(KDECONNECT_PLUGIN_SFTP) << "Invalid packet received.";
+        sonicWarning() << "Invalid packet received.";
         return;
     }
 
@@ -67,7 +66,7 @@ void SftpPlugin::receivePacket(const NetworkPacket &np)
 
     QHostAddress addr = device()->getLocalIpAddress();
     if (addr == QHostAddress::Null) {
-        qCDebug(KDECONNECT_PLUGIN_SFTP) << "Device doesn't have a LanDeviceLink, unable to get IP address";
+        sonicDebug() << "Device doesn't have a LanDeviceLink, unable to get IP address";
         return;
     }
     QString ip = addr.toString();
@@ -85,7 +84,7 @@ void SftpPlugin::receivePacket(const NetworkPacket &np)
     // clang-format on
     static QRegularExpression uriRegex(QStringLiteral("^sftp://kdeconnect:\\w+@\\d+.\\d+.\\d+.\\d+:17[3-6][0-9]/$"));
     if (!uriRegex.match(url_string).hasMatch()) {
-        qCWarning(KDECONNECT_PLUGIN_SFTP) << "Invalid URL invoked. If the problem persists, contact the developers.";
+        sonicWarning() << "Invalid URL invoked. If the problem persists, contact the developers.";
     }
 
     if (!QDesktopServices::openUrl(QUrl(url_string))) {

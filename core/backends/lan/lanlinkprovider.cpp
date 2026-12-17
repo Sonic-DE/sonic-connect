@@ -5,7 +5,7 @@
  */
 
 #include "lanlinkprovider.h"
-#include "core_debug.h"
+#include <Sonic/Logging/Log>
 
 #include <memory>
 
@@ -62,10 +62,10 @@ LanLinkProvider::LanLinkProvider(bool testMode, bool isDisabled)
     m_mdnsDiscovery = new MdnshDiscovery(this);
 #else
     if (AvahiDiscovery::hasAvahiDaemonRunning()) {
-        qCDebug(KDECONNECT_CORE) << "Using Avahi for mDNS discovery";
+        sonicDebug() << "Using Avahi for mDNS discovery";
         m_mdnsDiscovery = new AvahiDiscovery(this);
     } else {
-        qCDebug(KDECONNECT_CORE) << "Using mdnsh for mDNS discovery";
+        sonicDebug() << "Using mdnsh for mDNS discovery";
         m_mdnsDiscovery = new MdnshDiscovery(this);
     }
 #endif
@@ -82,7 +82,7 @@ LanLinkProvider::LanLinkProvider(bool testMode, bool isDisabled)
     m_udpSocket.setProxy(QNetworkProxy::NoProxy);
 
     connect(&m_udpSocket, &QAbstractSocket::errorOccurred, this, [](QAbstractSocket::SocketError socketError) {
-        qWarning() << "Error sending UDP packet:" << socketError;
+        sonicWarning() << "Error sending UDP packet:" << socketError;
     });
 
     const auto checkNetworkChange = [this]() {
@@ -132,7 +132,7 @@ void LanLinkProvider::onStart()
         QAbstractSocket::SocketError sockErr = m_udpSocket.error();
         // Refer to https://doc.qt.io/qt-5/qabstractsocket.html#SocketError-enum to decode socket error number
         QString errorMessage = QString::fromLatin1(QMetaEnum::fromType<QAbstractSocket::SocketError>().valueToKey(sockErr));
-        qCritical(KDECONNECT_CORE) << "Failed to bind UDP socket on port" << UDP_PORT << "with error" << errorMessage;
+        sonicCritical() << "Failed to bind UDP socket on port" << UDP_PORT << "with error" << errorMessage;
     }
     Q_ASSERT(success);
 
@@ -140,7 +140,7 @@ void LanLinkProvider::onStart()
     while (!m_server->listen(bindAddress, m_tcpPort)) {
         m_tcpPort++;
         if (m_tcpPort > MAX_TCP_PORT) { // No ports available?
-            qCritical(KDECONNECT_CORE) << "Error opening a port in range" << MIN_TCP_PORT << "-" << MAX_TCP_PORT;
+            sonicCritical() << "Error opening a port in range" << MIN_TCP_PORT << "-" << MAX_TCP_PORT;
             m_tcpPort = 0;
             return;
         }
@@ -150,7 +150,7 @@ void LanLinkProvider::onStart()
 
     m_mdnsDiscovery->onStart();
 
-    qCDebug(KDECONNECT_CORE) << "LanLinkProvider started";
+    sonicDebug() << "LanLinkProvider started";
 }
 
 void LanLinkProvider::onStop()
@@ -161,7 +161,7 @@ void LanLinkProvider::onStop()
     m_mdnsDiscovery->onStop();
     m_udpSocket.close();
     m_server->close();
-    qCDebug(KDECONNECT_CORE) << "LanLinkProvider stopped";
+    sonicDebug() << "LanLinkProvider stopped";
 }
 
 void LanLinkProvider::onNetworkChange()
@@ -170,7 +170,7 @@ void LanLinkProvider::onNetworkChange()
         return;
     }
     if (m_combineNetworkChangeTimer.isActive()) {
-        qCDebug(KDECONNECT_CORE) << "Device discovery triggered too fast, ignoring";
+        sonicDebug() << "Device discovery triggered too fast, ignoring";
         return;
     }
     m_combineNetworkChangeTimer.start();
@@ -183,7 +183,7 @@ void LanLinkProvider::debouncedOnNetworkChange()
         return;
     }
     if (!m_server->isListening()) {
-        qWarning() << "TCP server not listening, not broadcasting";
+        sonicWarning() << "TCP server not listening, not broadcasting";
         return;
     }
 
@@ -196,10 +196,10 @@ void LanLinkProvider::debouncedOnNetworkChange()
 void LanLinkProvider::broadcastUdpIdentityPacket()
 {
     if (qEnvironmentVariableIsSet("KDECONNECT_DISABLE_UDP_BROADCAST")) {
-        qWarning() << "Not broadcasting UDP because KDECONNECT_DISABLE_UDP_BROADCAST is set";
+        sonicWarning() << "Not broadcasting UDP because KDECONNECT_DISABLE_UDP_BROADCAST is set";
         return;
     }
-    qCDebug(KDECONNECT_CORE) << "Broadcasting identity packet";
+    sonicDebug() << "Broadcasting identity packet";
 
     sendUdpIdentityPacket(getBroadcastAddresses());
 }
@@ -218,7 +218,7 @@ QList<QHostAddress> LanLinkProvider::getBroadcastAddresses()
     for (auto &customDevice : customDevices) {
         QHostAddress address(customDevice);
         if (address.isNull()) {
-            qCWarning(KDECONNECT_CORE) << "Invalid custom device address" << customDevice;
+            sonicWarning() << "Invalid custom device address" << customDevice;
         } else {
             destinations.append(address);
         }
@@ -237,7 +237,7 @@ void LanLinkProvider::sendUdpIdentityPacket(const QList<QHostAddress> &addresses
             for (const QNetworkAddressEntry &ifaceAddress : iface.addressEntries()) {
                 QHostAddress sourceAddress = ifaceAddress.ip();
                 if (sourceAddress.protocol() == QAbstractSocket::IPv4Protocol && sourceAddress != QHostAddress::LocalHost) {
-                    qCDebug(KDECONNECT_CORE) << "Broadcasting as" << sourceAddress;
+                    sonicDebug() << "Broadcasting as" << sourceAddress;
                     sendSocket.bind(sourceAddress);
                     sendUdpIdentityPacket(sendSocket, addresses);
                     sendSocket.close();
@@ -261,7 +261,7 @@ void LanLinkProvider::sendUdpIdentityPacket(QUdpSocket &socket, const QList<QHos
             // https://opensource.apple.com/source/xnu/xnu-3789.1.32/bsd/netinet/ip_output.c.auto.html#:~:text=/*%20don%27t%20allow%20broadcast%20messages%20to%20be%20fragmented%20*/
             // We remove the capabilities to reduce the size of the packet.
             // This should only happen for broadcasts, so UDP packets sent from MDNS discoveries should still work.
-            qWarning() << "Identity packet to" << address << "got rejected because it was too large. Retrying without including the capabilities";
+            sonicWarning() << "Identity packet to" << address << "got rejected because it was too large. Retrying without including the capabilities";
             identityPacket.set(QStringLiteral("outgoingCapabilities"), QStringList());
             identityPacket.set(QStringLiteral("incomingCapabilities"), QStringList());
             const QByteArray smallPayload = identityPacket.serialize();
@@ -287,46 +287,46 @@ void LanLinkProvider::udpBroadcastReceived()
         std::shared_ptr<NetworkPacket> receivedPacket = std::shared_ptr<NetworkPacket>{new NetworkPacket()};
         bool success = NetworkPacket::unserialize(datagram, receivedPacket.get());
 
-        // qCDebug(KDECONNECT_CORE) << "Datagram " << datagram.data() ;
+        // sonicDebug() << "Datagram " << datagram.data() ;
 
         if (!success) {
-            qCDebug(KDECONNECT_CORE) << "Could not unserialize UDP packet";
+            sonicDebug() << "Could not unserialize UDP packet";
             continue;
         }
 
         if (!DeviceInfo::isValidIdentityPacket(receivedPacket.get())) {
-            qCWarning(KDECONNECT_CORE) << "Invalid identity packet received";
+            sonicWarning() << "Invalid identity packet received";
             continue;
         }
 
         QString deviceId = receivedPacket->get<QString>(QStringLiteral("deviceId"));
 
         if (deviceId == KdeConnectConfig::instance().deviceId()) {
-            // qCDebug(KDECONNECT_CORE) << "Ignoring my own broadcast";
+            // sonicDebug() << "Ignoring my own broadcast";
             continue;
         }
 
         qint64 now = QDateTime::currentMSecsSinceEpoch();
         if (m_lastConnectionTime[deviceId] + MILLIS_DELAY_BETWEEN_CONNECTIONS_TO_SAME_DEVICE > now) {
-            qCDebug(KDECONNECT_CORE) << "Discarding second UPD packet from the same device" << deviceId << "received too quickly";
+            sonicDebug() << "Discarding second UPD packet from the same device" << deviceId << "received too quickly";
             continue;
         }
         m_lastConnectionTime[deviceId] = now;
 
         int tcpPort = receivedPacket->get<int>(QStringLiteral("tcpPort"));
         if (tcpPort < MIN_TCP_PORT || tcpPort > MAX_TCP_PORT) {
-            qCDebug(KDECONNECT_CORE) << "TCP port outside of kdeconnect's range";
+            sonicDebug() << "TCP port outside of kdeconnect's range";
             continue;
         }
 
         bool isDeviceTrusted = KdeConnectConfig::instance().trustedDevices().contains(deviceId);
         int protocolVersion = receivedPacket->get<int>(QStringLiteral("protocolVersion"), 0);
         if (isDeviceTrusted && isProtocolDowngrade(deviceId, protocolVersion)) {
-            qCWarning(KDECONNECT_CORE) << "Refusing to connect to a device using an older protocol version. Ignoring " << deviceId;
+            sonicWarning() << "Refusing to connect to a device using an older protocol version. Ignoring " << deviceId;
             return;
         }
 
-        // qCDebug(KDECONNECT_CORE) << "Received Udp identity packet from" << sender << " asking for a tcp connection on port " << tcpPort;
+        // sonicDebug() << "Received Udp identity packet from" << sender << " asking for a tcp connection on port " << tcpPort;
 
         QSslSocket *socket = new QSslSocket(this);
         socket->setProxy(QNetworkProxy::NoProxy);
@@ -342,8 +342,8 @@ void LanLinkProvider::udpBroadcastReceived()
 
 void LanLinkProvider::connectError(QSslSocket *socket, QHostAddress sender, QAbstractSocket::SocketError socketError)
 {
-    qCDebug(KDECONNECT_CORE) << "Socket error" << socketError;
-    qCDebug(KDECONNECT_CORE) << "Fallback (1), try reverse connection (send udp packet)" << socket->errorString();
+    sonicDebug() << "Socket error" << socketError;
+    sonicDebug() << "Fallback (1), try reverse connection (send udp packet)" << socket->errorString();
     NetworkPacket np = KdeConnectConfig::instance().deviceInfo().toIdentityPacket();
     np.set(QStringLiteral("tcpPort"), m_tcpPort);
     m_udpSocket.writeDatagram(np.serialize(), sender, UDP_PORT);
@@ -374,13 +374,13 @@ void LanLinkProvider::tcpSocketConnected(QSslSocket *socket, std::shared_ptr<Net
     bool success = socket->waitForBytesWritten();
 
     if (success) {
-        qCDebug(KDECONNECT_CORE) << "TCP connection done (i'm the existing device)";
+        sonicDebug() << "TCP connection done (i'm the existing device)";
 
         // if ssl supported
         bool isDeviceTrusted = KdeConnectConfig::instance().trustedDevices().contains(deviceId);
         configureSslSocket(socket, deviceId, isDeviceTrusted);
 
-        qCDebug(KDECONNECT_CORE) << "Starting server ssl (I'm the client TCP socket)";
+        sonicDebug() << "Starting server ssl (I'm the client TCP socket)";
 
         connect(socket, &QSslSocket::encrypted, this, [this, socket, receivedPacket]() {
             encrypted(socket, receivedPacket);
@@ -392,7 +392,7 @@ void LanLinkProvider::tcpSocketConnected(QSslSocket *socket, std::shared_ptr<Net
     } else {
         // The socket doesn't seem to work, so we can't create the connection.
 
-        qCDebug(KDECONNECT_CORE) << "Fallback (2), try reverse connection (send udp packet)";
+        sonicDebug() << "Fallback (2), try reverse connection (send udp packet)";
         m_udpSocket.writeDatagram(np2.serialize(), sender, UDP_PORT);
 
         // Disconnect should trigger deleteLater
@@ -402,7 +402,7 @@ void LanLinkProvider::tcpSocketConnected(QSslSocket *socket, std::shared_ptr<Net
 
 void LanLinkProvider::encrypted(QSslSocket *socket, std::shared_ptr<NetworkPacket> identityPacket)
 {
-    qCDebug(KDECONNECT_CORE) << "Socket successfully established an SSL connection";
+    sonicDebug() << "Socket successfully established an SSL connection";
 
     Q_ASSERT(socket->mode() != QSslSocket::UnencryptedMode);
 
@@ -411,7 +411,7 @@ void LanLinkProvider::encrypted(QSslSocket *socket, std::shared_ptr<NetworkPacke
     if (protocolVersion >= 8) {
         connect(socket, &QIODevice::readyRead, this, [this, socket, protocolVersion, deviceId]() {
             if (socket->bytesAvailable() > MAX_IDENTITY_PACKET_SIZE) {
-                qCWarning(KDECONNECT_CORE) << "Remote device sent a packet too large";
+                sonicWarning() << "Remote device sent a packet too large";
                 socket->abort();
                 return;
             }
@@ -424,19 +424,19 @@ void LanLinkProvider::encrypted(QSslSocket *socket, std::shared_ptr<NetworkPacke
             NetworkPacket secureIdentityPacket;
             bool success = NetworkPacket::unserialize(identityString, &secureIdentityPacket);
             if (!success || !DeviceInfo::isValidIdentityPacket(&secureIdentityPacket)) {
-                qCWarning(KDECONNECT_CORE) << "Remote device doesn't correctly implement protocol version 8";
+                sonicWarning() << "Remote device doesn't correctly implement protocol version 8";
                 socket->abort();
                 return;
             }
             int newProtocolVersion = secureIdentityPacket.get<int>(QStringLiteral("protocolVersion"), 0);
             if (newProtocolVersion != protocolVersion) {
-                qCWarning(KDECONNECT_CORE) << "Protocol version changed half-way through the handshake:" << protocolVersion << "->" << newProtocolVersion;
+                sonicWarning() << "Protocol version changed half-way through the handshake:" << protocolVersion << "->" << newProtocolVersion;
                 socket->abort();
                 return;
             }
             QString newDeviceId = secureIdentityPacket.get<QString>(QStringLiteral("deviceId"));
             if (newDeviceId != deviceId) {
-                qCWarning(KDECONNECT_CORE) << "Device ID changed half-way through the handshake:" << deviceId << "->" << newDeviceId;
+                sonicWarning() << "Device ID changed half-way through the handshake:" << deviceId << "->" << newDeviceId;
                 socket->abort();
                 return;
             }
@@ -459,10 +459,10 @@ void LanLinkProvider::sslErrors(const QList<QSslError> &errors)
     bool fatal = false;
     for (const QSslError &error : errors) {
         if (error.error() != QSslError::SelfSignedCertificate) {
-            qCCritical(KDECONNECT_CORE) << "Disconnecting due to fatal SSL Error: " << error;
+            sonicCritical() << "Disconnecting due to fatal SSL Error: " << error;
             fatal = true;
         } else {
-            qCDebug(KDECONNECT_CORE) << "Ignoring self-signed cert error";
+            sonicDebug() << "Ignoring self-signed cert error";
         }
     }
 
@@ -479,7 +479,7 @@ void LanLinkProvider::sslErrors(const QList<QSslError> &errors)
 // identity.
 void LanLinkProvider::newTcpConnection()
 {
-    qCDebug(KDECONNECT_CORE) << "LanLinkProvider newTcpConnection";
+    sonicDebug() << "LanLinkProvider newTcpConnection";
 
     while (m_server->hasPendingConnections()) {
         QSslSocket *socket = m_server->nextPendingConnection();
@@ -495,7 +495,7 @@ void LanLinkProvider::newTcpConnection()
         timer->setInterval(1000);
         connect(socket, &QSslSocket::encrypted, timer, &QObject::deleteLater);
         connect(timer, &QTimer::timeout, socket, [socket] {
-            qCWarning(KDECONNECT_CORE) << "LanLinkProvider/newTcpConnection: Host timed out without sending any identity." << socket->peerAddress();
+            sonicWarning() << "LanLinkProvider/newTcpConnection: Host timed out without sending any identity." << socket->peerAddress();
             socket->abort();
         });
         timer->start();
@@ -507,8 +507,8 @@ void LanLinkProvider::tcpPacketReceived()
 {
     QSslSocket *socket = qobject_cast<QSslSocket *>(sender());
     if (socket->bytesAvailable() > MAX_IDENTITY_PACKET_SIZE) {
-        qCWarning(KDECONNECT_CORE) << "LanLinkProvider/newTcpConnection: Suspiciously long identity package received. Closing connection."
-                                   << socket->peerAddress() << socket->bytesAvailable();
+        sonicWarning() << "LanLinkProvider/newTcpConnection: Suspiciously long identity package received. Closing connection." << socket->peerAddress()
+                       << socket->bytesAvailable();
         socket->abort();
         return;
     }
@@ -520,7 +520,7 @@ void LanLinkProvider::tcpPacketReceived()
 
     const QByteArray data = socket->readLine();
 
-    qCDebug(KDECONNECT_CORE) << "LanLinkProvider received reply:" << data;
+    sonicDebug() << "LanLinkProvider received reply:" << data;
 
     std::shared_ptr<NetworkPacket> np = std::shared_ptr<NetworkPacket>{new NetworkPacket()};
     bool success = NetworkPacket::unserialize(data, np.get());
@@ -530,18 +530,18 @@ void LanLinkProvider::tcpPacketReceived()
     }
 
     if (!DeviceInfo::isValidIdentityPacket(np.get())) {
-        qCWarning(KDECONNECT_CORE) << "Invalid identity packet received";
+        sonicWarning() << "Invalid identity packet received";
         return;
     }
 
     QString targetDeviceId = np->get<QString>(QStringLiteral("targetDeviceId"));
     int targetProtocolVersion = np->get<int>(QStringLiteral("targetProtocolVersion"), -1);
     if (!targetDeviceId.isEmpty() && targetDeviceId != KdeConnectConfig::instance().deviceId()) {
-        qCWarning(KDECONNECT_CORE) << "Received a connection request for a device that isn't me:" << targetDeviceId;
+        sonicWarning() << "Received a connection request for a device that isn't me:" << targetDeviceId;
         return;
     }
     if (targetProtocolVersion != -1 && targetProtocolVersion != NetworkPacket::s_protocolVersion) {
-        qCWarning(KDECONNECT_CORE) << "Received a connection request for a protocol version that isn't mine:" << targetProtocolVersion;
+        sonicWarning() << "Received a connection request for a protocol version that isn't mine:" << targetProtocolVersion;
         return;
     }
 
@@ -550,18 +550,18 @@ void LanLinkProvider::tcpPacketReceived()
     bool isDeviceTrusted = KdeConnectConfig::instance().trustedDevices().contains(deviceId);
     int protocolVersion = np->get<int>(QStringLiteral("protocolVersion"), 0);
     if (isDeviceTrusted && isProtocolDowngrade(deviceId, protocolVersion)) {
-        qCWarning(KDECONNECT_CORE) << "Refusing to connect to a device using an older protocol version" << protocolVersion << ". Ignoring" << deviceId;
+        sonicWarning() << "Refusing to connect to a device using an older protocol version" << protocolVersion << ". Ignoring" << deviceId;
         return;
     }
 
-    // qCDebug(KDECONNECT_CORE) << "Handshaking done (i'm the new device)";
+    // sonicDebug() << "Handshaking done (i'm the new device)";
 
     // This socket will now be owned by the LanDeviceLink or we don't want more data to be received, forget about it
     disconnect(socket, &QIODevice::readyRead, this, &LanLinkProvider::tcpPacketReceived);
 
     configureSslSocket(socket, deviceId, isDeviceTrusted);
 
-    qCDebug(KDECONNECT_CORE) << "Starting client ssl (but I'm the server TCP socket)";
+    sonicDebug() << "Starting client ssl (but I'm the server TCP socket)";
 
     connect(socket, &QSslSocket::encrypted, this, [this, socket, np]() {
         encrypted(socket, np);
@@ -582,7 +582,7 @@ bool LanLinkProvider::isProtocolDowngrade(const QString &deviceId, int protocolV
 
 void LanLinkProvider::onLinkDestroyed(const QString &deviceId, DeviceLink *oldPtr)
 {
-    qCDebug(KDECONNECT_CORE) << "LanLinkProvider deviceLinkDestroyed" << deviceId;
+    sonicDebug() << "LanLinkProvider deviceLinkDestroyed" << deviceId;
     DeviceLink *link = m_links.take(deviceId);
     Q_ASSERT(link == oldPtr);
 }
@@ -608,7 +608,7 @@ void LanLinkProvider::configureSslSocket(QSslSocket *socket, const QString &devi
     // connect(socket, &QSslSocket::sslErrors, [](const QList<QSslError>& errors)
     // {
     //      for (const QSslError& error : errors) {
-    //          qCDebug(KDECONNECT_CORE) << "SSL Error:" << error.errorString();
+    //          sonicDebug() << "SSL Error:" << error.errorString();
     //      }
     // });
 }
@@ -641,7 +641,7 @@ void LanLinkProvider::addLink(QSslSocket *socket, const DeviceInfo &deviceInfo)
     DBusHelper::filterNonExportableCharacters(certDeviceId);
     if (deviceInfo.id != certDeviceId) {
         socket->abort();
-        qCWarning(KDECONNECT_CORE) << "DeviceID in cert doesn't match deviceID in identity packet." << deviceInfo.id << "vs" << certDeviceId;
+        sonicWarning() << "DeviceID in cert doesn't match deviceID in identity packet." << deviceInfo.id << "vs" << certDeviceId;
         return;
     }
 
@@ -654,15 +654,15 @@ void LanLinkProvider::addLink(QSslSocket *socket, const DeviceInfo &deviceInfo)
     if (linkIterator != m_links.end()) {
         deviceLink = linkIterator.value();
         if (deviceLink->deviceInfo().certificate != deviceInfo.certificate) {
-            qWarning() << "LanLink was asked to replace a socket but the certificate doesn't match, aborting";
+            sonicWarning() << "LanLink was asked to replace a socket but the certificate doesn't match, aborting";
             return;
         }
-        // qCDebug(KDECONNECT_CORE) << "Reusing link to" << deviceId;
+        // sonicDebug() << "Reusing link to" << deviceId;
         deviceLink->reset(socket);
     } else {
         bool isDeviceTrusted = KdeConnectConfig::instance().trustedDevices().contains(deviceInfo.id);
         if (!isDeviceTrusted && m_links.size() > MAX_UNPAIRED_CONNECTIONS) {
-            qCWarning(KDECONNECT_CORE) << "Too many unpaired devices to remember them all. Ignoring" << deviceInfo.id;
+            sonicWarning() << "Too many unpaired devices to remember them all. Ignoring" << deviceInfo.id;
             socket->abort();
             socket->deleteLater();
             return;

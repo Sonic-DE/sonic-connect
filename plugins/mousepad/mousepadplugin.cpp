@@ -10,6 +10,7 @@
 #include <KLocalizedString>
 #include <KPluginFactory>
 #include <QGuiApplication>
+#include <Sonic/Logging/Log>
 
 #if defined(Q_OS_WIN)
 #include "windowsremoteinput.h"
@@ -40,7 +41,7 @@ MousepadPlugin::MousepadPlugin(QObject *parent, const QVariantList &args)
 #endif
 
     if (!m_impl) {
-        qDebug() << "KDE Connect was built without" << QGuiApplication::platformName() << "support";
+        sonicDebug() << "KDE Connect was built without" << QGuiApplication::platformName() << "support";
     }
 }
 

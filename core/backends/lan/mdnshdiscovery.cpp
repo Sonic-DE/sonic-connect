@@ -6,9 +6,9 @@
 
 #include "mdnshdiscovery.h"
 
-#include "core_debug.h"
 #include "kdeconnectconfig.h"
 #include "lanlinkprovider.h"
+#include <Sonic/Logging/Log>
 
 #include "mdnsh_wrapper.h"
 
@@ -25,7 +25,7 @@ MdnshDiscovery::MdnshDiscovery(LanLinkProvider *lanLinkProvider)
 
     connect(&mdnsDiscoverer, &MdnshWrapper::Discoverer::serviceFound, this, [lanLinkProvider](const MdnshWrapper::Discoverer::MdnsService &service) {
         if (KdeConnectConfig::instance().deviceId() == service.name) {
-            qCDebug(KDECONNECT_CORE) << "Discovered myself, ignoring";
+            sonicDebug() << "Discovered myself, ignoring";
             return;
         }
         // TODO: For protocol v8, we can skip ahead and open a TCP connection
@@ -34,7 +34,7 @@ MdnshDiscovery::MdnshDiscovery(LanLinkProvider *lanLinkProvider)
         //       info we need to start a connection (ip, port, device id and protocol
         //       version) and the remaining identity info is exchanged later.
         lanLinkProvider->sendUdpIdentityPacket(QList<QHostAddress>{service.address});
-        qCDebug(KDECONNECT_CORE) << "Discovered" << service.name << "at" << service.address;
+        sonicDebug() << "Discovered" << service.name << "at" << service.address;
     });
 }
 

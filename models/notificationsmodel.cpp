@@ -6,12 +6,11 @@
 
 #include "notificationsmodel.h"
 
-#include <QDebug>
 #include <QIcon>
 
 #include <dbushelper.h>
 
-#include "models_debug.h"
+#include <Sonic/Logging/Log>
 
 NotificationsModel::NotificationsModel(QObject *parent)
     : QAbstractListModel(parent)
@@ -91,7 +90,7 @@ void NotificationsModel::notificationRemoved(const QString &id)
             return;
         }
     }
-    qCWarning(KDECONNECT_MODELS) << "Attempted to remove unknown notification: " << id;
+    sonicWarning() << "Attempted to remove unknown notification: " << id;
 }
 
 void NotificationsModel::refreshNotificationList()
@@ -103,7 +102,7 @@ void NotificationsModel::refreshNotificationList()
     clearNotifications();
 
     if (!m_dbusInterface->isValid()) {
-        qCWarning(KDECONNECT_MODELS) << "dbus interface not valid";
+        sonicWarning() << "dbus interface not valid";
         return;
     }
 
@@ -120,7 +119,7 @@ void NotificationsModel::receivedNotifications(QDBusPendingCallWatcher *watcher)
     QDBusPendingReply<QStringList> pendingNotificationIds = *watcher;
 
     if (pendingNotificationIds.isError()) {
-        qCWarning(KDECONNECT_MODELS) << pendingNotificationIds.error();
+        sonicWarning() << pendingNotificationIds.error();
         return;
     }
 

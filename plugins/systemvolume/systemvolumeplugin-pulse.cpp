@@ -8,7 +8,6 @@
 
 #include <KPluginFactory>
 
-#include <QDebug>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -16,7 +15,6 @@
 
 #include <core/device.h>
 
-#include "plugin_systemvolume_debug.h"
 #include <PulseAudioQt/Context>
 #include <PulseAudioQt/Sink>
 

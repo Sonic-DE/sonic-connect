@@ -11,6 +11,8 @@
 
 #include <QtTest>
 
+SONIC_LOGGING_COMPONENT("org.sonicde.connect.notifications.test")
+
 /**
  * Test the NotificationsPlugin class
  */

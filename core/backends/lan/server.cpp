@@ -12,6 +12,7 @@
 #include <QSslError>
 #include <QSslKey>
 #include <QSslSocket>
+#include <Sonic/Logging/Log>
 
 Server::Server(QObject *parent)
     : QTcpServer(parent)
@@ -26,7 +27,7 @@ void Server::incomingConnection(qintptr socketDescriptor)
         QObject::connect(this, &Server::closed, serverSocket, &QSslSocket::abort);
         addPendingConnection(serverSocket);
     } else {
-        qWarning() << "setSocketDescriptor failed" << serverSocket->errorString();
+        sonicWarning() << "setSocketDescriptor failed" << serverSocket->errorString();
         delete serverSocket;
     }
 }
@@ -38,7 +39,7 @@ QSslSocket *Server::nextPendingConnection()
 
 void Server::errorFound(QAbstractSocket::SocketError socketError)
 {
-    qDebug() << "error:" << socketError;
+    sonicDebug() << "error:" << socketError;
 }
 
 void Server::close()

@@ -16,7 +16,7 @@
 
 #include <core/device.h>
 
-#include "plugin_contacts_debug.h"
+#include <Sonic/Logging/Log>
 
 K_PLUGIN_CLASS_WITH_JSON(ContactsPlugin, "kdeconnect_contacts.json")
 
@@ -33,10 +33,10 @@ ContactsPlugin::ContactsPlugin(QObject *parent, const QVariantList &args)
 
     // Create the storage directory if it doesn't exist
     if (!QDir().mkpath(vcardsPath)) {
-        qCWarning(KDECONNECT_PLUGIN_CONTACTS) << "Unable to create VCard directory";
+        sonicWarning() << "Unable to create VCard directory";
     }
 
-    qCDebug(KDECONNECT_PLUGIN_CONTACTS) << "Contacts constructor for device " << device()->name();
+    sonicDebug() << "Contacts constructor for device " << device()->name();
 }
 
 void ContactsPlugin::connected()
@@ -46,8 +46,8 @@ void ContactsPlugin::connected()
 
 void ContactsPlugin::receivePacket(const NetworkPacket &np)
 {
-    // qCDebug(KDECONNECT_PLUGIN_CONTACTS) << "Packet Received for device " << device()->name();
-    // qCDebug(KDECONNECT_PLUGIN_CONTACTS) << np.body();
+    // sonicDebug() << "Packet Received for device " << device()->name();
+    // sonicDebug() << np.body();
 
     if (np.type() == PACKAGE_TYPE_CONTACTS_RESPONSE_UIDS_TIMESTAMPS) {
         handleResponseUIDsTimestamps(np);
@@ -64,8 +64,8 @@ void ContactsPlugin::synchronizeRemoteWithLocal()
 bool ContactsPlugin::handleResponseUIDsTimestamps(const NetworkPacket &np)
 {
     if (!np.has(QStringLiteral("uids"))) {
-        qCDebug(KDECONNECT_PLUGIN_CONTACTS) << "handleResponseUIDsTimestamps:"
-                                            << "Malformed packet does not have uids key";
+        sonicDebug() << "handleResponseUIDsTimestamps:"
+                     << "Malformed packet does not have uids key";
         return false;
     }
     uIDList_t uIDsToUpdate;
@@ -85,7 +85,7 @@ bool ContactsPlugin::handleResponseUIDsTimestamps(const NetworkPacket &np)
     for (const QString &ID : uIDs) {
         const QString filename = QDir::cleanPath(vcardsDir.absoluteFilePath(ID + VCARD_EXTENSION));
         if (!filename.startsWith(dir + QStringLiteral("/"))) {
-            qCWarning(KDECONNECT_PLUGIN_CONTACTS) << "Directory traversal detected";
+            sonicWarning() << "Directory traversal detected";
             continue;
         }
         QFile vcardFile(filename);
@@ -102,8 +102,8 @@ bool ContactsPlugin::handleResponseUIDsTimestamps(const NetworkPacket &np)
 
         // Check if the vcard needs to be updated
         if (!vcardFile.open(QIODevice::ReadOnly)) {
-            qCWarning(KDECONNECT_PLUGIN_CONTACTS) << "handleResponseUIDsTimestamps:"
-                                                  << "Unable to open" << filename << "to read even though it was reported to exist";
+            sonicWarning() << "handleResponseUIDsTimestamps:"
+                           << "Unable to open" << filename << "to read even though it was reported to exist";
             continue;
         }
 
@@ -141,8 +141,8 @@ bool ContactsPlugin::handleResponseUIDsTimestamps(const NetworkPacket &np)
 bool ContactsPlugin::handleResponseVCards(const NetworkPacket &np)
 {
     if (!np.has(QStringLiteral("uids"))) {
-        qCDebug(KDECONNECT_PLUGIN_CONTACTS) << "handleResponseVCards:"
-                                            << "Malformed packet does not have uids key";
+        sonicDebug() << "handleResponseVCards:"
+                     << "Malformed packet does not have uids key";
         return false;
     }
 
@@ -152,17 +152,17 @@ bool ContactsPlugin::handleResponseVCards(const NetworkPacket &np)
 
     // Loop over all IDs, extract the VCard from the packet and write the file
     for (const auto &ID : uIDs) {
-        // qCDebug(KDECONNECT_PLUGIN_CONTACTS) << "Got VCard:" << np.get<QString>(ID);
+        // sonicDebug() << "Got VCard:" << np.get<QString>(ID);
         const QString filename = QDir::cleanPath(vcardsDir.absoluteFilePath(ID + VCARD_EXTENSION));
         if (!filename.startsWith(dir + QStringLiteral("/"))) {
-            qCWarning(KDECONNECT_PLUGIN_CONTACTS) << "Directory traversal detected";
+            sonicWarning() << "Directory traversal detected";
             continue;
         }
         QFile vcardFile(filename);
         bool vcardFileOpened = vcardFile.open(QIODevice::WriteOnly); // Want to smash anything that might have already been there
         if (!vcardFileOpened) {
-            qCWarning(KDECONNECT_PLUGIN_CONTACTS) << "handleResponseVCards:"
-                                                  << "Unable to open" << filename;
+            sonicWarning() << "handleResponseVCards:"
+                           << "Unable to open" << filename;
             continue;
         }
 
@@ -170,8 +170,8 @@ bool ContactsPlugin::handleResponseVCards(const NetworkPacket &np)
         const QString &vcard = np.get<QString>(ID);
         fileWriteStream << vcard;
     }
-    qCDebug(KDECONNECT_PLUGIN_CONTACTS) << "handleResponseVCards:"
-                                        << "Got" << uIDs.size() << "VCards";
+    sonicDebug() << "handleResponseVCards:"
+                 << "Got" << uIDs.size() << "VCards";
     Q_EMIT localCacheSynchronized(uIDs);
     return true;
 }
@@ -180,7 +180,7 @@ bool ContactsPlugin::sendRequest(const QString &packetType)
 {
     NetworkPacket np(packetType);
     bool success = sendPacket(np);
-    qCDebug(KDECONNECT_PLUGIN_CONTACTS) << "sendRequest: Sending " << packetType << success;
+    sonicDebug() << "sendRequest: Sending " << packetType << success;
 
     return success;
 }

@@ -9,7 +9,6 @@
 #include <KLocalizedString>
 
 #include <QCoreApplication>
-#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -20,12 +19,12 @@
 #include <QThread>
 #include <QUuid>
 
-#include "core_debug.h"
 #include "daemon.h"
 #include "dbushelper.h"
 #include "deviceinfo.h"
 #include "pluginloader.h"
 #include "sslhelper.h"
+#include <Sonic/Logging/Log>
 
 const QFile::Permissions strictPermissions = QFile::ReadOwner | QFile::WriteOwner | QFile::ReadUser | QFile::WriteUser;
 
@@ -294,7 +293,7 @@ bool KdeConnectConfig::loadPrivateKey(const QString &keyPath)
     if (privKey.exists() && privKey.open(QIODevice::ReadOnly)) {
         d->m_privateKey = QSslKey(privKey.readAll(), privateKeyAlgorithm());
         if (d->m_privateKey.isNull()) {
-            qCWarning(KDECONNECT_CORE) << "Private key from" << keyPath << "is not valid!";
+            sonicWarning() << "Private key from" << keyPath << "is not valid!";
         }
     }
     return d->m_privateKey.isNull();
@@ -308,12 +307,12 @@ bool KdeConnectConfig::loadCertificate(const QString &certPath)
     if (cert.exists() && cert.open(QIODevice::ReadOnly)) {
         d->m_certificate = QSslCertificate(cert.readAll());
         if (d->m_certificate.isNull()) {
-            qCWarning(KDECONNECT_CORE) << "Certificate from" << certPath << "is not valid";
+            sonicWarning() << "Certificate from" << certPath << "is not valid";
         } else if (d->m_certificate.effectiveDate() >= now) {
-            qCWarning(KDECONNECT_CORE) << "Certificate from" << certPath << "not yet effective: " << d->m_certificate.effectiveDate();
+            sonicWarning() << "Certificate from" << certPath << "not yet effective: " << d->m_certificate.effectiveDate();
             return true;
         } else if (d->m_certificate.expiryDate() <= now) {
-            qCWarning(KDECONNECT_CORE) << "Certificate from" << certPath << "expired: " << d->m_certificate.expiryDate();
+            sonicWarning() << "Certificate from" << certPath << "expired: " << d->m_certificate.expiryDate();
             return true;
         }
     }
@@ -335,20 +334,20 @@ void KdeConnectConfig::loadOrGeneratePrivateKeyAndCertificate(const QString &key
 
     // Extra security check
     if (QFile::permissions(keyPath) != strictPermissions) {
-        qCWarning(KDECONNECT_CORE) << "Warning: KDE Connect private key file has too open permissions " << keyPath;
+        sonicWarning() << "Warning: KDE Connect private key file has too open permissions " << keyPath;
     }
     if (QFile::permissions(certPath) != strictPermissions) {
-        qCWarning(KDECONNECT_CORE) << "Warning: KDE Connect certificate file has too open permissions " << certPath;
+        sonicWarning() << "Warning: KDE Connect certificate file has too open permissions " << certPath;
     }
 }
 
 void KdeConnectConfig::generatePrivateKey(const QString &keyPath)
 {
-    qCDebug(KDECONNECT_CORE) << "Generating private key";
+    sonicDebug() << "Generating private key";
 
     d->m_privateKey = SslHelper::generateEcPrivateKey();
     if (d->m_privateKey.isNull()) {
-        qCritical() << "Could not generate the private key";
+        sonicCritical() << "Could not generate the private key";
         Daemon::instance()->reportError(i18n("KDE Connect failed to start"), i18n("Could not generate the private key."));
     }
 
@@ -374,15 +373,15 @@ void KdeConnectConfig::generatePrivateKey(const QString &keyPath)
 
 void KdeConnectConfig::generateCertificate(const QString &certPath)
 {
-    qCDebug(KDECONNECT_CORE) << "Generating certificate";
+    sonicDebug() << "Generating certificate";
 
     QString uuid = QUuid::createUuid().toString(QUuid::Id128).toLower();
     DBusHelper::filterNonExportableCharacters(uuid);
-    qCDebug(KDECONNECT_CORE) << "My id:" << uuid;
+    sonicDebug() << "My id:" << uuid;
 
     d->m_certificate = SslHelper::generateSelfSignedCertificate(d->m_privateKey, uuid);
     if (d->m_certificate.isNull()) {
-        qCritical() << "Could not generate a certificate";
+        sonicCritical() << "Could not generate a certificate";
         Daemon::instance()->reportError(i18n("KDE Connect failed to start"), i18n("Could not generate the device certificate."));
     }
 

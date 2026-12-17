@@ -14,6 +14,7 @@ ecm_target_qml_sources(kdeconnectdeclarativeplugin
     qml/RemoteKeyboard.qml
     VERSION 1.0)
 
-target_link_libraries(kdeconnectdeclarativeplugin PRIVATE Qt::Quick kdeconnectdbusinterfaces kdeconnectmodels kdeconnectcore)
+kdeconnect_add_plugin_logging(kdeconnectdeclarativeplugin qml)
+target_link_libraries(kdeconnectdeclarativeplugin PRIVATE Qt::Quick Sonic::Logging kdeconnectdbusinterfaces kdeconnectmodels kdeconnectcore)
 
 ecm_finalize_qml_module(kdeconnectdeclarativeplugin DESTINATION ${KDE_INSTALL_QMLDIR})

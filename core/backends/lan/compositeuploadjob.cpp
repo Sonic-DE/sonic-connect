@@ -9,7 +9,7 @@
 #include "plugins/share/shareplugin.h"
 #include <KJobTrackerInterface>
 #include <KLocalizedString>
-#include <core_debug.h>
+#include <Sonic/Logging/Log>
 #include <daemon.h>
 #include <device.h>
 
@@ -49,12 +49,12 @@ bool CompositeUploadJob::isRunning()
 void CompositeUploadJob::start()
 {
     if (m_running) {
-        qCWarning(KDECONNECT_CORE) << "CompositeUploadJob::start() - already running";
+        sonicWarning() << "CompositeUploadJob::start() - already running";
         return;
     }
 
     if (!hasSubjobs()) {
-        qCWarning(KDECONNECT_CORE) << "CompositeUploadJob::start() - there are no subjobs to start";
+        sonicWarning() << "CompositeUploadJob::start() - there are no subjobs to start";
         emitResult();
         return;
     }
@@ -77,7 +77,7 @@ bool CompositeUploadJob::startListening()
     while (!m_server->listen(QHostAddress::Any, m_port)) {
         m_port++;
         if (m_port > MAX_PORT) { // No ports available?
-            qCWarning(KDECONNECT_CORE) << "CompositeUploadJob::startListening() - Error opening a port in range" << MIN_PORT << "-" << MAX_PORT;
+            sonicWarning() << "CompositeUploadJob::startListening() - Error opening a port in range" << MIN_PORT << "-" << MAX_PORT;
             m_port = 0;
             setError(NoPortAvailable);
             setErrorText(i18n("Couldn't find an available port"));
@@ -86,7 +86,7 @@ bool CompositeUploadJob::startListening()
         }
     }
 
-    qCDebug(KDECONNECT_CORE) << "CompositeUploadJob::startListening() - listening on port: " << m_port;
+    sonicDebug() << "CompositeUploadJob::startListening() - listening on port: " << m_port;
 
     return true;
 }
@@ -143,7 +143,7 @@ void CompositeUploadJob::newConnection()
     m_socket = m_server->nextPendingConnection();
 
     if (!m_socket) {
-        qCDebug(KDECONNECT_CORE) << "CompositeUploadJob::newConnection() - m_server->nextPendingConnection() returned a nullptr";
+        sonicDebug() << "CompositeUploadJob::newConnection() - m_server->nextPendingConnection() returned a nullptr";
         return;
     }
 
@@ -153,7 +153,7 @@ void CompositeUploadJob::newConnection()
         m_socket->close();
     });
     connect(m_socket, &QAbstractSocket::errorOccurred, this, [this](QAbstractSocket::SocketError error) {
-        qCDebug(KDECONNECT_CORE) << "Error in socket occurred" << error;
+        sonicDebug() << "Error in socket occurred" << error;
         // Do not close the socket because when android closes the socket (share is cancelled) closing the socket leads to a cyclic socketError and eventually a
         // segv
         setError(SocketError);
@@ -162,7 +162,7 @@ void CompositeUploadJob::newConnection()
         m_running = false;
     });
     connect(m_socket, &QSslSocket::sslErrors, this, [this](const QList<QSslError> &errors) {
-        qCDebug(KDECONNECT_CORE) << "Received ssl errors" << errors;
+        sonicDebug() << "Received ssl errors" << errors;
         m_socket->close();
         setError(SslError);
         emitResult();
@@ -212,7 +212,7 @@ bool CompositeUploadJob::addSubjob(KJob *job)
 
         return KCompositeJob::addSubjob(job);
     } else {
-        qCDebug(KDECONNECT_CORE) << "CompositeUploadJob::addSubjob() - you can only add UploadJob's, ignoring";
+        sonicDebug() << "CompositeUploadJob::addSubjob() - you can only add UploadJob's, ignoring";
         return false;
     }
 }
@@ -246,7 +246,7 @@ void CompositeUploadJob::timeoutTriggered()
         return;
     }
     m_running = false;
-    qCWarning(KDECONNECT_CORE) << "CompositeUploadJob::timeoutTriggered() - no connection received, closing port" << m_port;
+    sonicWarning() << "CompositeUploadJob::timeoutTriggered() - no connection received, closing port" << m_port;
     m_server->close();
     setError(ConnectionTimeoutError);
     setErrorText(i18n("Timeout waiting for receiver to connect"));
